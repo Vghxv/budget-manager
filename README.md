@@ -53,7 +53,7 @@ The application manages personal budgets with user accounts, spending categories
 
 **Entity-Relationship Diagram:**
 
-[er_diagram](bm_er_diagram.jpg)
+![er_diagram](bm_er_diagram.jpg)
 
 ### Database Schema
 The database consists of five main tables with proper foreign key relationships.
