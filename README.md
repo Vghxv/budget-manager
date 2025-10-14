@@ -1,18 +1,14 @@
 # Personal Budget Manager
 
 ## Project Description
-A cross-platform budgeting application that helps users track their income and expenses, categorize transactions, set budget limits for different spending categories, and generate spending reports. The application allows multiple users to manage their personal finances independently while sharing category definitions across the system.
 
-## Author
-- **Name:** [Your Name]
-- **Username:** [Your FIT Username]
-- **Academic Year:** 2024/2025
-
+A cross-platform budgeting application that helps users track their income and expenses, categorize transactions, set budget limits for different spending categories, and generate spending reports. The application allows multiple users to manage their personal finances independently while sharing category definitions across the system
 ---
 
 ## Server Application
 
 ### Technology Stack
+
 - **Language:** Java 17
 - **Framework:** Spring Boot 3.2.0
 - **Build Tool:** Gradle 8.5
@@ -21,15 +17,19 @@ A cross-platform budgeting application that helps users track their income and e
 - **API Documentation:** SpringDoc OpenAPI (Swagger UI)
 
 ### Architecture
+
 Three-layer architecture:
+
 1. **Persistence Layer** - JPA/Hibernate entities and repositories
 2. **Business Layer** - Service classes with business logic and transactions
 3. **Presentation Layer** - REST API controllers
 
 ### Domain Model
+
 The application manages personal budgets with user accounts, spending categories, financial transactions, and individual line items within transactions.
 
 #### Entities
+
 1. **User** - Represents a user account with authentication credentials and profile information
 2. **Category** - Spending/income categories (e.g., "Groceries", "Salary", "Entertainment", "Mixed")
 3. **Transaction** - Financial transactions (expenses or income) that can contain multiple line items
@@ -37,6 +37,7 @@ The application manages personal budgets with user accounts, spending categories
 5. **Budget** - Budget limits set by users for specific categories and time periods
 
 #### Entity Relationships
+
 - **User** ↔ **Transaction**: 1:N (one user has many transactions)
 - **User** ↔ **Budget**: 1:N (one user has many budget limits)
 - **Category** ↔ **Transaction**: 1:N (one category has many transactions)
@@ -46,6 +47,7 @@ The application manages personal budgets with user accounts, spending categories
 - **User** ↔ **Category**: **M:N** (many-to-many) - Users can tag/favorite categories they frequently use, and categories can be tagged by multiple users
 
 #### Business Logic - Category Assignment
+
 - **Single-item transactions**: The transaction inherits the category from its single TransactionItem
 - **Multi-item transactions**: When a Transaction contains multiple TransactionItems with different categories, the Transaction's category is automatically set to "Mixed"
 - **Same-category items**: If all TransactionItems share the same category, the Transaction takes that category
@@ -53,12 +55,14 @@ The application manages personal budgets with user accounts, spending categories
 
 **Entity-Relationship Diagram:**
 
-![er_diagram](bm_er_diagram.jpg)
+![er_diagram](er_diagram.jpg)
 
 ### Database Schema
+
 The database consists of five main tables with proper foreign key relationships.
 
 **Key Tables:**
+
 - `users` - User accounts (id, username, email, password_hash, created_at)
 - `categories` - Spending categories (id, name, type [EXPENSE/INCOME], color, icon)
 - `transactions` - Financial transactions (id, user_id, category_id, amount, description, date, type)
@@ -66,6 +70,7 @@ The database consists of five main tables with proper foreign key relationships.
 - `user_favorite_categories` - Junction table for M:N relationship (user_id, category_id, added_at)
 
 ### Complex Query
+
 **Monthly Category Spending Report:**
 A JPQL query that calculates total spending per category for a specific user within a date range, joins with budget information to show budget utilization percentage, and orders results by spending amount. This query involves joining Transaction, Category, and Budget tables, aggregating amounts, and calculating derived fields.
 
@@ -86,6 +91,7 @@ ORDER BY SUM(t.amount) DESC
 ### REST API Endpoints
 
 #### User Operations
+
 - `GET /api/users` - Get all users (admin)
 - `GET /api/users/{id}` - Get user by ID
 - `POST /api/users` - Create new user (registration)
@@ -93,6 +99,7 @@ ORDER BY SUM(t.amount) DESC
 - `DELETE /api/users/{id}` - Delete user account
 
 #### Category Operations
+
 - `GET /api/categories` - Get all categories
 - `GET /api/categories/{id}` - Get category by ID
 - `POST /api/categories` - Create new category
@@ -101,6 +108,7 @@ ORDER BY SUM(t.amount) DESC
 - `GET /api/categories?type=EXPENSE` - Filter categories by type
 
 #### Transaction Operations
+
 - `GET /api/transactions` - Get all transactions for authenticated user
 - `GET /api/transactions/{id}` - Get transaction by ID
 - `POST /api/transactions` - Create new transaction
@@ -110,6 +118,7 @@ ORDER BY SUM(t.amount) DESC
 - `GET /api/transactions?categoryId={id}` - Filter by category
 
 #### Budget Operations
+
 - `GET /api/budgets` - Get all budgets for authenticated user
 - `GET /api/budgets/{id}` - Get budget by ID
 - `POST /api/budgets` - Create new budget limit
@@ -118,12 +127,14 @@ ORDER BY SUM(t.amount) DESC
 - `GET /api/budgets?categoryId={id}` - Get budgets for specific category
 
 #### M:N Association Operations (User Favorite Categories)
+
 - `POST /api/users/{userId}/favorites/{categoryId}` - Add category to favorites
 - `DELETE /api/users/{userId}/favorites/{categoryId}` - Remove category from favorites
 - `GET /api/users/{userId}/favorites` - Get all favorite categories for user
 - `GET /api/categories/{categoryId}/favorited-by` - Get all users who favorited this category
 
 #### Complex Operations
+
 - `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by category (uses complex JPQL query)
 - `GET /api/reports/budget-status?userId={id}` - Current budget utilization across all categories
 - `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends over time
@@ -131,7 +142,9 @@ ORDER BY SUM(t.amount) DESC
 **API Documentation:** Available at `/swagger-ui.html` when running the application
 
 ### Testing
+
 Three types of automated tests:
+
 1. **Unit Tests** - Testing business layer logic
    - Location: `src/test/java/cz/cvut/fit/budgetmanager/service`
    - Tests: UserService, CategoryService, TransactionService, BudgetService
@@ -146,6 +159,7 @@ Three types of automated tests:
    - Uses: @WebMvcTest and MockMvc
 
 **Running Tests:**
+
 ```bash
 ./gradlew test
 ```
@@ -153,11 +167,13 @@ Three types of automated tests:
 ### Running the Server
 
 #### Prerequisites
+
 - Java 17 or higher
 - PostgreSQL 15 running on `localhost:5432`
 - Database `budget_manager` created
 
 #### Database Setup
+
 ```sql
 CREATE DATABASE budget_manager;
 CREATE USER 'budget_user'@'localhost' IDENTIFIED BY 'budget_password';
@@ -165,7 +181,9 @@ GRANT ALL PRIVILEGES ON budget_manager.* TO 'budget_user'@'localhost';
 ```
 
 #### Configuration
+
 Edit `src/main/resources/application.properties`:
+
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/budget_manager
 spring.datasource.username=budget_user
@@ -175,6 +193,7 @@ spring.jpa.show-sql=true
 ```
 
 #### Build and Run
+
 ```bash
 # Build
 ./gradlew build
@@ -186,6 +205,7 @@ spring.jpa.show-sql=true
 The server will start on `http://localhost:8080`
 
 ### Repository
+
 - **GitLab:** `gitlab.fit.cvut.cz/[username]/budget-manager-server`
 
 ---
@@ -193,6 +213,7 @@ The server will start on `http://localhost:8080`
 ## Client Application
 
 ### Technology Stack
+
 - **Language:** JavaScript (ES6+)
 - **Framework/Library:** React 18 with Vite
 - **UI Library:** Tailwind CSS for styling
@@ -200,6 +221,7 @@ The server will start on `http://localhost:8080`
 - **UI Type:** Web Application (Cross-platform via browser)
 
 ### Features
+
 - User authentication and profile management
 - Dashboard with spending overview and budget status
 - Transaction management (add, edit, delete income/expenses)
@@ -210,6 +232,7 @@ The server will start on `http://localhost:8080`
 - Responsive design for mobile and desktop
 
 ### Complex Business Operation
+
 **Operation Name:** Smart Budget Analysis and Auto-Adjustment
 
 **Description:** This operation analyzes a user's spending patterns over the past 3 months, compares them against current budget limits, identifies categories where the user consistently overspends or underspends, and automatically suggests (or applies with user confirmation) adjusted budget limits for the next month. It also generates a detailed report showing the reasoning behind each suggestion.
@@ -237,6 +260,7 @@ This operation is composed of multiple REST API calls orchestrated on the client
 
 **Business Logic:**
 The client application performs the following orchestration:
+
 1. Fetches all necessary data in parallel where possible (transactions, budgets, categories)
 2. Processes transaction data to calculate monthly averages and spending patterns
 3. Applies business rules to determine if budgets need adjustment:
@@ -254,6 +278,7 @@ The client application performs the following orchestration:
 
 **Example Use Case:**
 User clicks "Analyze My Budget" button in the dashboard. The application:
+
 - Shows loading state while fetching 3 months of transaction history
 - Calculates that user spent average €450/month on groceries but budget is €350
 - Notices user spent average €60/month on entertainment with €150 budget
@@ -265,16 +290,20 @@ User clicks "Analyze My Budget" button in the dashboard. The application:
 ### Running the Client
 
 #### Prerequisites
+
 - Node.js 18+ and npm 9+
 - Server application running on `http://localhost:8080`
 
 #### Configuration
+
 Create `.env` file in project root:
+
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
 #### Build and Run
+
 ```bash
 # Install dependencies
 npm install
@@ -292,12 +321,14 @@ npm run preview
 The client will start on `http://localhost:5173`
 
 ### Screenshots
+
 - Dashboard: Overview of spending, budget status, and recent transactions
 - Transactions: List/grid view with filtering and sorting options
 - Budget Analysis: Visual charts and smart recommendations
 - Categories: Color-coded category management interface
 
 ### Repository
+
 - **GitLab:** `gitlab.fit.cvut.cz/[username]/budget-manager-client`
 
 ---
@@ -305,12 +336,14 @@ The client will start on `http://localhost:5173`
 ## Development
 
 ### Git Workflow
+
 - Both server and client are developed using Git version control
 - Separate repositories for server and client applications
 - Feature branch workflow: `main` branch for stable releases, feature branches for development
 - Meaningful commit messages following conventional commits format
 
 ### Build System
+
 - Server uses Gradle 8.5 for automated builds and test execution
 - All tests are integrated into the build process and must pass before successful build
 - Client uses Vite for fast builds and hot module replacement during development
@@ -320,6 +353,7 @@ The client will start on `http://localhost:5173`
 ## Project Checklist
 
 ### Server (Max: -50 pts for issues)
+
 - [x] Three-layer architecture (persistence, business, presentation)
 - [x] Spring Framework with Java
 - [x] ORM (Hibernate/JPA) with relational DB (not in-memory/embedded)
@@ -335,6 +369,7 @@ The client will start on `http://localhost:5173`
 - [x] Git versioning on GitLab FIT
 
 ### Client (Max: -35 pts for issues)
+
 - [x] Written in JavaScript (React)
 - [x] User interface (Web application - cross-platform)
 - [x] Uses server REST API as backend
@@ -347,6 +382,7 @@ The client will start on `http://localhost:5173`
 ## Notes
 
 ### Future Improvements
+
 - Add data export functionality (CSV, PDF reports)
 - Implement recurring transaction templates
 - Add multi-currency support
@@ -354,7 +390,10 @@ The client will start on `http://localhost:5173`
 - Mobile native apps (iOS/Android) using React Native
 
 ### Known Issues
+
 - None currently
 
 ## License
+
 Educational project for BI-TJV course at FIT CTU
+
