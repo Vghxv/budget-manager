@@ -1,0 +1,243 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { Card } from '../components';
+import { useAuth } from '../context/AuthContext';
+import { transactionApi, budgetApi, categoryApi } from '../services/api';
+import type { Transaction, Budget, Category } from '../types';
+
+export const DashboardScreen: React.FC = () => {
+  const { user } = useAuth();
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
+  const loadDashboardData = async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      const [transactionsData, budgetsData, categoriesData] = await Promise.all([
+        transactionApi.getAll(user.id),
+        budgetApi.getAll(user.id),
+        categoryApi.getAll(),
+      ]);
+      
+      setTransactions(transactionsData);
+      setBudgets(budgetsData);
+      setCategories(categoriesData);
+    } catch (error) {
+      console.error('Error loading dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateTotalExpenses = () => {
+    return transactions
+      .filter(t => t.type === 'EXPENSE')
+      .reduce((sum, t) => sum + t.amount, 0);
+  };
+
+  const calculateTotalIncome = () => {
+    return transactions
+      .filter(t => t.type === 'INCOME')
+      .reduce((sum, t) => sum + t.amount, 0);
+  };
+
+  const calculateBudgetUtilization = () => {
+    if (budgets.length === 0) return 0;
+    const totalBudget = budgets.reduce((sum, b) => sum + b.amount, 0);
+    const totalExpenses = calculateTotalExpenses();
+    return totalBudget > 0 ? (totalExpenses / totalBudget) * 100 : 0;
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#3b82f6" />
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Dashboard</Text>
+        <Text style={styles.subtitle}>Welcome back, {user?.username}!</Text>
+      </View>
+
+      <View style={styles.content}>
+        <Card>
+          <Text style={styles.cardTitle}>Balance Overview</Text>
+          <View style={styles.balanceRow}>
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceLabel}>Income</Text>
+              <Text style={[styles.balanceAmount, styles.incomeText]}>
+                ${calculateTotalIncome().toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.balanceItem}>
+              <Text style={styles.balanceLabel}>Expenses</Text>
+              <Text style={[styles.balanceAmount, styles.expenseText]}>
+                ${calculateTotalExpenses().toFixed(2)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.netBalanceContainer}>
+            <Text style={styles.balanceLabel}>Net Balance</Text>
+            <Text style={styles.netBalanceAmount}>
+              ${(calculateTotalIncome() - calculateTotalExpenses()).toFixed(2)}
+            </Text>
+          </View>
+        </Card>
+
+        <Card>
+          <Text style={styles.cardTitle}>Budget Status</Text>
+          <Text style={styles.budgetText}>
+            Total Budgets: {budgets.length}
+          </Text>
+          <Text style={styles.budgetText}>
+            Utilization: {calculateBudgetUtilization().toFixed(1)}%
+          </Text>
+        </Card>
+
+        <Card>
+          <Text style={styles.cardTitle}>Recent Transactions</Text>
+          {transactions.slice(0, 5).map((transaction, index) => {
+            const category = categories.find(c => c.id === transaction.categoryId);
+            return (
+              <View key={transaction.id} style={styles.transactionItem}>
+                <View>
+                  <Text style={styles.transactionDescription}>
+                    {transaction.description}
+                  </Text>
+                  <Text style={styles.transactionCategory}>
+                    {category?.name || 'Unknown'}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.transactionAmount,
+                    transaction.type === 'INCOME' ? styles.incomeText : styles.expenseText,
+                  ]}
+                >
+                  {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
+                </Text>
+              </View>
+            );
+          })}
+          {transactions.length === 0 && (
+            <Text style={styles.emptyText}>No transactions yet</Text>
+          )}
+        </Card>
+      </View>
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f3f4f6',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f3f4f6',
+  },
+  header: {
+    padding: 24,
+    backgroundColor: '#3b82f6',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#e0e7ff',
+  },
+  content: {
+    padding: 16,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 16,
+    color: '#1f2937',
+  },
+  balanceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 16,
+  },
+  balanceItem: {
+    alignItems: 'center',
+  },
+  balanceLabel: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginBottom: 4,
+  },
+  balanceAmount: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  incomeText: {
+    color: '#10b981',
+  },
+  expenseText: {
+    color: '#ef4444',
+  },
+  netBalanceContainer: {
+    alignItems: 'center',
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#e5e7eb',
+  },
+  netBalanceAmount: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#1f2937',
+  },
+  budgetText: {
+    fontSize: 16,
+    color: '#374151',
+    marginBottom: 8,
+  },
+  transactionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  transactionDescription: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#1f2937',
+  },
+  transactionCategory: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginTop: 2,
+  },
+  transactionAmount: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#9ca3af',
+    fontSize: 14,
+  },
+});

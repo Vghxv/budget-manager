@@ -1,0 +1,9 @@
+# Files to ignore
+.env
+
+# Directories to ignore
+.expo/
+.gradle/
+.vscode/
+build/
+node_modules/

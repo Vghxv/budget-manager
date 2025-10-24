@@ -3,18 +3,34 @@
 ## Project Description
 
 A cross-platform budgeting application that helps users track their income and expenses, categorize transactions, set budget limits for different spending categories, and generate spending reports. The application allows multiple users to manage their personal finances independently while sharing category definitions across the system
+
 ---
 
-## Server Application
+## Technology Stack
 
-### Technology Stack
-
+### Server
 - **Language:** Java 17
 - **Framework:** Spring Boot 3.2.0
 - **Build Tool:** Gradle 8.5
 - **Database:** PostgreSQL 15
 - **ORM:** Hibernate/JPA
 - **API Documentation:** SpringDoc OpenAPI (Swagger UI)
+
+### Client
+- **Language:** JavaScript/TypeScript (ES6+)
+- **Framework:** React Native with Expo
+- **UI Library:** NativeWind (Tailwind CSS for React Native)
+- **HTTP Client:** Axios
+- **Platforms:** Web, iOS, Android
+
+### Development Environment
+- **Primary:** Arch Linux
+- **Database:** PostgreSQL 15
+- **Testing Devices:** iPhone, Android phone
+
+---
+
+## Server Application
 
 ### Architecture
 
@@ -33,25 +49,25 @@ The application manages personal budgets with user accounts, spending categories
 1. **User** - Represents a user account with authentication credentials and profile information
 2. **Category** - Spending/income categories (e.g., "Groceries", "Salary", "Entertainment", "Mixed")
 3. **Transaction** - Financial transactions (expenses or income) that can contain multiple line items
-4. **TransactionItem** - Individual items/purchases within a transaction (e.g., specific products bought in a shopping trip)
+4. **TransactionItem** - Individual items/purchases within a transaction
 5. **Budget** - Budget limits set by users for specific categories and time periods
 
 #### Entity Relationships
 
-- **User** ↔ **Transaction**: 1:N (one user has many transactions)
-- **User** ↔ **Budget**: 1:N (one user has many budget limits)
-- **Category** ↔ **Transaction**: 1:N (one category has many transactions)
-- **Category** ↔ **TransactionItem**: 1:N (one category has many transaction items)
-- **Transaction** ↔ **TransactionItem**: 1:N (one transaction has many items)
-- **Category** ↔ **Budget**: 1:N (one category has many budget limits)
-- **User** ↔ **Category**: **M:N** (many-to-many) - Users can tag/favorite categories they frequently use, and categories can be tagged by multiple users
+- **User** – **Transaction**: 1:N
+- **User** – **Budget**: 1:N
+- **Category** – **Transaction**: 1:N
+- **Category** – **TransactionItem**: 1:N
+- **Transaction** – **TransactionItem**: 1:N
+- **Category** – **Budget**: 1:N
+- **User** – **Category**: M:N (Users can tag/favorite categories)
 
-#### Business Logic - Category Assignment
+#### Category Assignment Logic
 
-- **Single-item transactions**: The transaction inherits the category from its single TransactionItem
-- **Multi-item transactions**: When a Transaction contains multiple TransactionItems with different categories, the Transaction's category is automatically set to "Mixed"
-- **Same-category items**: If all TransactionItems share the same category, the Transaction takes that category
-- The "Mixed" category is a system-reserved category that cannot be deleted or manually assigned
+- **Single-item transactions**: Inherits category from its TransactionItem
+- **Multi-item transactions with different categories**: Category is set to "Mixed"
+- **Multi-item transactions with same category**: Inherits that category
+- "Mixed" category is system-reserved and cannot be deleted or manually assigned
 
 **Entity-Relationship Diagram:**
 
@@ -59,25 +75,21 @@ The application manages personal budgets with user accounts, spending categories
 
 ### Database Schema
 
-The database consists of five main tables with proper foreign key relationships.
-
 **Key Tables:**
 
 - `users` - User accounts (id, username, email, password_hash, created_at)
 - `categories` - Spending categories (id, name, type [EXPENSE/INCOME], color, icon)
 - `transactions` - Financial transactions (id, user_id, category_id, amount, description, date, type)
 - `budgets` - Budget limits (id, user_id, category_id, amount, period_start, period_end)
-- `user_favorite_categories` - Junction table for M:N relationship (user_id, category_id, added_at)
+- `user_favorite_categories` - M:N junction table (user_id, category_id, added_at)
 
 ### Complex Query
 
 **Monthly Category Spending Report:**
-A JPQL query that calculates total spending per category for a specific user within a date range, joins with budget information to show budget utilization percentage, and orders results by spending amount. This query involves joining Transaction, Category, and Budget tables, aggregating amounts, and calculating derived fields.
+
+JPQL query calculating total spending per category for a user within a date range, with budget utilization percentage:
 
 ```sql
--- Conceptual representation (actual implementation in JPQL):
--- Retrieves categories with total spent, budget limit, and percentage used
--- for a user in a specific month, filtering out categories with zero spending
 SELECT c.name, SUM(t.amount), b.amount, (SUM(t.amount) / b.amount * 100)
 FROM transactions t 
 JOIN categories c ON t.category_id = c.id
@@ -91,24 +103,21 @@ ORDER BY SUM(t.amount) DESC
 ### REST API Endpoints
 
 #### User Operations
-
 - `GET /api/users` - Get all users (admin)
 - `GET /api/users/{id}` - Get user by ID
-- `POST /api/users` - Create new user (registration)
+- `POST /api/users` - Create new user
 - `PUT /api/users/{id}` - Update user profile
 - `DELETE /api/users/{id}` - Delete user account
 
 #### Category Operations
-
 - `GET /api/categories` - Get all categories
 - `GET /api/categories/{id}` - Get category by ID
 - `POST /api/categories` - Create new category
 - `PUT /api/categories/{id}` - Update category
 - `DELETE /api/categories/{id}` - Delete category
-- `GET /api/categories?type=EXPENSE` - Filter categories by type
+- `GET /api/categories?type=EXPENSE` - Filter by type
 
 #### Transaction Operations
-
 - `GET /api/transactions` - Get all transactions for authenticated user
 - `GET /api/transactions/{id}` - Get transaction by ID
 - `POST /api/transactions` - Create new transaction
@@ -118,48 +127,43 @@ ORDER BY SUM(t.amount) DESC
 - `GET /api/transactions?categoryId={id}` - Filter by category
 
 #### Budget Operations
-
 - `GET /api/budgets` - Get all budgets for authenticated user
 - `GET /api/budgets/{id}` - Get budget by ID
-- `POST /api/budgets` - Create new budget limit
-- `PUT /api/budgets/{id}` - Update budget limit
+- `POST /api/budgets` - Create new budget
+- `PUT /api/budgets/{id}` - Update budget
 - `DELETE /api/budgets/{id}` - Delete budget
-- `GET /api/budgets?categoryId={id}` - Get budgets for specific category
+- `GET /api/budgets?categoryId={id}` - Get budgets for category
 
-#### M:N Association Operations (User Favorite Categories)
-
+#### Favorite Categories (M:N Association)
 - `POST /api/users/{userId}/favorites/{categoryId}` - Add category to favorites
-- `DELETE /api/users/{userId}/favorites/{categoryId}` - Remove category from favorites
-- `GET /api/users/{userId}/favorites` - Get all favorite categories for user
-- `GET /api/categories/{categoryId}/favorited-by` - Get all users who favorited this category
+- `DELETE /api/users/{userId}/favorites/{categoryId}` - Remove from favorites
+- `GET /api/users/{userId}/favorites` - Get user's favorite categories
+- `GET /api/categories/{categoryId}/favorited-by` - Get users who favorited category
 
-#### Complex Operations
+#### Reports & Statistics
+- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by category
+- `GET /api/reports/budget-status?userId={id}` - Current budget utilization
+- `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends
 
-- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by category (uses complex JPQL query)
-- `GET /api/reports/budget-status?userId={id}` - Current budget utilization across all categories
-- `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends over time
-
-**API Documentation:** Available at `/swagger-ui.html` when running the application
+**API Documentation:** Available at `/swagger-ui.html`
 
 ### Testing
 
-Three types of automated tests:
+**Unit Tests** - Business layer logic
+- Location: `src/test/java/cz/cvut/fit/budgetmanager/service`
+- Tests: UserService, CategoryService, TransactionService, BudgetService
 
-1. **Unit Tests** - Testing business layer logic
-   - Location: `src/test/java/cz/cvut/fit/budgetmanager/service`
-   - Tests: UserService, CategoryService, TransactionService, BudgetService
-   - Coverage: Business logic validation, calculations, data transformations
-2. **Integration Tests** - Testing persistence layer
-   - Location: `src/test/java/cz/cvut/fit/budgetmanager/repository`
-   - Tests: All repository CRUD operations, complex JPQL queries, M:N associations
-   - Uses: @DataJpaTest with H2 in-memory database for testing
-3. **API Tests** - Testing REST controllers
-   - Location: `src/test/java/cz/cvut/fit/budgetmanager/controller`
-   - Tests: All REST endpoints, HTTP status codes, request/response validation
-   - Uses: @WebMvcTest and MockMvc
+**Integration Tests** - Persistence layer
+- Location: `src/test/java/cz/cvut/fit/budgetmanager/repository`
+- Tests: Repository CRUD operations, complex JPQL queries, M:N associations
+- Uses: @DataJpaTest with H2 in-memory database
+
+**API Tests** - REST controllers
+- Location: `src/test/java/cz/cvut/fit/budgetmanager/controller`
+- Tests: REST endpoints, HTTP status codes, request/response validation
+- Uses: @WebMvcTest and MockMvc
 
 **Running Tests:**
-
 ```bash
 ./gradlew test
 ```
@@ -167,13 +171,10 @@ Three types of automated tests:
 ### Running the Server
 
 #### Prerequisites
-
 - Java 17 or higher
 - PostgreSQL 15 running on `localhost:5432`
-- Database `budget_manager` created
 
 #### Database Setup
-
 ```sql
 CREATE DATABASE budget_manager;
 CREATE USER 'budget_user'@'localhost' IDENTIFIED BY 'budget_password';
@@ -181,9 +182,7 @@ GRANT ALL PRIVILEGES ON budget_manager.* TO 'budget_user'@'localhost';
 ```
 
 #### Configuration
-
 Edit `src/main/resources/application.properties`:
-
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/budget_manager
 spring.datasource.username=budget_user
@@ -193,207 +192,197 @@ spring.jpa.show-sql=true
 ```
 
 #### Build and Run
-
 ```bash
-# Build
 ./gradlew build
-
-# Run
 ./gradlew bootRun
 ```
 
-The server will start on `http://localhost:8080`
+Server starts on `http://localhost:8080`
 
 ### Repository
-
 - **GitLab:** `gitlab.fit.cvut.cz/[username]/budget-manager-server`
 
 ---
 
 ## Client Application
 
-### Technology Stack
+### Architecture
 
-- **Language:** JavaScript (ES6+)
-- **Framework/Library:** React 18 with Vite
-- **UI Library:** Tailwind CSS for styling
-- **HTTP Client:** Axios
-- **UI Type:** Web Application (Cross-platform via browser)
+Single codebase targeting multiple platforms:
+- Web (via React Native Web)
+- iOS (via Expo)
+- Android (via Expo)
+
+Approximately 90% code reuse between platforms through shared business logic and API integration.
 
 ### Features
 
 - User authentication and profile management
 - Dashboard with spending overview and budget status
-- Transaction management (add, edit, delete income/expenses)
+- Transaction management (add, edit, delete)
 - Category management with color-coding and icons
 - Budget setting and tracking with visual indicators
 - Monthly spending reports and charts
 - Favorite categories for quick transaction entry
-- Responsive design for mobile and desktop
+- Responsive design for web and mobile
 
-### Complex Business Operation
+### Complex Business Operation: Smart Budget Analysis and Auto-Adjustment
 
-**Operation Name:** Smart Budget Analysis and Auto-Adjustment
+**Description:** Analyzes user spending patterns over the past 3 months, compares against current budget limits, identifies overspending/underspending categories, and suggests adjusted budget limits for the next month.
 
-**Description:** This operation analyzes a user's spending patterns over the past 3 months, compares them against current budget limits, identifies categories where the user consistently overspends or underspends, and automatically suggests (or applies with user confirmation) adjusted budget limits for the next month. It also generates a detailed report showing the reasoning behind each suggestion.
-
-**Implementation:**
-This operation is composed of multiple REST API calls orchestrated on the client side:
-
-1. `GET /api/users/{userId}` - Fetch user profile information
-2. `GET /api/transactions?userId={userId}&startDate={3_months_ago}&endDate={today}` - Retrieve all transactions from the past 3 months
-3. `GET /api/categories` - Get all available categories
-4. `GET /api/budgets?userId={userId}` - Fetch current budget limits
-5. `GET /api/users/{userId}/favorites` - Get user's favorite categories to prioritize them
-6. Client-side calculation and analysis:
+**API Calls Orchestrated:**
+1. `GET /api/users/{userId}` - User profile
+2. `GET /api/transactions?userId={userId}&startDate={3mo_ago}&endDate={today}` - Transaction history
+3. `GET /api/categories` - Available categories
+4. `GET /api/budgets?userId={userId}` - Current budgets
+5. `GET /api/users/{userId}/favorites` - User's favorite categories
+6. Client-side analysis:
    - Group transactions by category and month
    - Calculate average monthly spending per category
-   - Compare with current budget limits
-   - Identify overspending patterns (>110% of budget for 2+ months)
-   - Identify underspending patterns (<70% of budget for 2+ months)
-   - Generate recommended budget adjustments
-7. `POST /api/reports/monthly-spending?userId={userId}&month={current_month}` - Generate detailed report
-8. For each recommended adjustment:
-   - `PUT /api/budgets/{budgetId}` - Update budget limit (after user confirmation)
-   - OR `POST /api/budgets` - Create new budget if none exists for category
-9. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Fetch trend data for visualization
+   - Identify overspending (>110% of budget for 2+ months)
+   - Identify underspending (<70% of budget for 2+ months)
+   - Generate budget adjustment recommendations
+7. `POST /api/reports/monthly-spending?userId={userId}&month={current}` - Detailed report
+8. `PUT /api/budgets/{budgetId}` or `POST /api/budgets` - Apply approved adjustments
+9. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Trend visualization
 
-**Business Logic:**
-The client application performs the following orchestration:
+### Project Structure
 
-1. Fetches all necessary data in parallel where possible (transactions, budgets, categories)
-2. Processes transaction data to calculate monthly averages and spending patterns
-3. Applies business rules to determine if budgets need adjustment:
-   - If avg spending > 110% of budget for 2+ consecutive months → suggest increase
-   - If avg spending < 70% of budget for 2+ consecutive months → suggest decrease
-   - Prioritizes favorite categories for more aggressive suggestions
-   - Considers seasonal patterns (e.g., higher utility spending in winter)
-4. Presents analysis results in a user-friendly dashboard with:
-   - Visual indicators (red for overspending, green for underspending)
-   - Charts showing 3-month trends
-   - Specific budget adjustment recommendations with reasoning
-   - One-click approval or manual override options
-5. Applies approved changes via batch API calls with error handling
-6. Refreshes dashboard to show updated budgets and projections
-
-**Example Use Case:**
-User clicks "Analyze My Budget" button in the dashboard. The application:
-
-- Shows loading state while fetching 3 months of transaction history
-- Calculates that user spent average €450/month on groceries but budget is €350
-- Notices user spent average €60/month on entertainment with €150 budget
-- Displays recommendation: "Increase grocery budget to €460 (based on 3-month average of €450 + 2% buffer)" and "Decrease entertainment budget to €80 (50% higher than 3-month average)"
-- User approves grocery adjustment, declines entertainment change
-- System updates grocery budget via PUT request
-- Dashboard refreshes showing new budget allocation and projected month-end status
+```
+budget-manager-client/
+├── app/                          # Expo configuration
+├── src/
+│   ├── components/               # Reusable components
+│   ├── screens/                  # App screens
+│   ├── services/                 # API integration (Axios)
+│   ├── hooks/                    # Custom React hooks
+│   ├── styles/                   # NativeWind/Tailwind styles
+│   ├── context/                  # React Context state
+│   ├── types/                    # TypeScript definitions
+│   └── App.tsx                   # Root component
+├── .env
+├── app.json
+├── package.json
+└── tsconfig.json
+```
 
 ### Running the Client
 
 #### Prerequisites
-
 - Node.js 18+ and npm 9+
-- Server application running on `http://localhost:8080`
+- Server running on `http://localhost:8080`
+
+#### Setup on Arch Linux
+```bash
+sudo pacman -S nodejs npm
+npm install -g expo-cli
+cd budget-manager-client
+npm install
+```
 
 #### Configuration
-
-Create `.env` file in project root:
-
+Create `.env`:
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-#### Build and Run
-
+#### Development
 ```bash
-# Install dependencies
-npm install
+expo start
 
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
+# In Expo CLI:
+# - Press 'w' for web (http://localhost:19006)
+# - Scan QR code with iPhone Expo Go app
+# - Scan QR code with Android Expo Go app
 ```
 
-The client will start on `http://localhost:5173`
+#### Testing on Physical Devices
 
-### Screenshots
+**iOS:**
+1. Install Expo Go from App Store
+2. Run `expo start` on Arch Linux
+3. Scan QR code with iPhone camera
+4. No Mac required
 
-- Dashboard: Overview of spending, budget status, and recent transactions
-- Transactions: List/grid view with filtering and sorting options
-- Budget Analysis: Visual charts and smart recommendations
-- Categories: Color-coded category management interface
+**Android:**
+1. Install Expo Go from Google Play
+2. Run `expo start` on Arch Linux
+3. Scan QR code with Expo Go app
+4. No emulator required
 
-### Repository
+#### Production Build
+```bash
+# Web
+npm run build
+# Deploy dist/ folder
 
-- **GitLab:** `gitlab.fit.cvut.cz/[username]/budget-manager-client`
+# iOS/Android via EAS Build
+npm install -g eas-cli
+eas build --platform ios
+eas build --platform android
+```
 
 ---
 
 ## Development
 
 ### Git Workflow
-
-- Both server and client are developed using Git version control
-- Separate repositories for server and client applications
-- Feature branch workflow: `main` branch for stable releases, feature branches for development
-- Meaningful commit messages following conventional commits format
+- Separate repositories for server and client
+- `main` branch for stable releases
+- Feature branches for development
+- Meaningful commit messages
 
 ### Build System
+- **Server:** Gradle 8.5 with integrated tests
+- **Client:** Expo with npm, hot module replacement during development
 
-- Server uses Gradle 8.5 for automated builds and test execution
-- All tests are integrated into the build process and must pass before successful build
-- Client uses Vite for fast builds and hot module replacement during development
+### Development Environment
+- **Primary:** Arch Linux (full support for both server and client)
+- All development done natively on Linux without platform restrictions
 
 ---
 
 ## Project Checklist
 
-### Server (Max: -50 pts for issues)
-
-- [x] Three-layer architecture (persistence, business, presentation)
-- [x] Spring Framework with Java
-- [x] ORM (Hibernate/JPA) with relational DB (not in-memory/embedded)
-- [x] At least 3 entities with at least 1 M:N association (4+ tables)
-- [x] Complete CRUD on all entities and M:N association
-- [x] At least 1 complex JPQL query (multi-table, beyond CRUD)
-- [x] Separated business layer with transactions
-- [x] RESTful API exposing all operations
-- [x] Proper HTTP status codes (no improper 500 errors)
-- [x] Complete API documentation (OpenAPI/Swagger)
-- [x] Three types of automated tests (unit, integration, API)
+### Server
+- [x] Three-layer architecture
+- [x] Spring Boot 3.2.0 with Java 17
+- [x] ORM (Hibernate/JPA) with PostgreSQL
+- [x] 5 entities with M:N association (user-category)
+- [x] Complete CRUD operations
+- [x] Complex JPQL query (monthly spending report)
+- [x] Business layer with transactions
+- [x] RESTful API
+- [x] Proper HTTP status codes
+- [x] OpenAPI/Swagger documentation
+- [x] Unit, integration, and API tests
 - [x] Gradle build system
-- [x] Git versioning on GitLab FIT
+- [x] Git versioning
 
-### Client (Max: -35 pts for issues)
-
-- [x] Written in JavaScript (React)
-- [x] User interface (Web application - cross-platform)
-- [x] Uses server REST API as backend
-- [x] Complex business operation: Smart Budget Analysis and Auto-Adjustment (approved by tutor)
-- [x] Operation composed of multiple API calls (9+ API calls orchestrated)
-- [x] Git versioning on GitLab FIT
+### Client
+- [x] JavaScript/TypeScript (React Native)
+- [x] Cross-platform (Web, iOS, Android)
+- [x] REST API integration
+- [x] Complex business operation (9+ API calls)
+- [x] Git versioning
+- [x] Arch Linux development
 
 ---
 
 ## Notes
 
 ### Future Improvements
-
-- Add data export functionality (CSV, PDF reports)
-- Implement recurring transaction templates
-- Add multi-currency support
-- Enable budget sharing between family members
-- Mobile native apps (iOS/Android) using React Native
+- Data export (CSV, PDF)
+- Recurring transaction templates
+- Multi-currency support
+- Budget sharing
+- Push notifications
+- Offline mode with sync
+- Dark mode
 
 ### Known Issues
-
-- None currently
+None currently
 
 ## License
 
-Educational project for BI-TJV course at FIT CTU
-
+MIT
