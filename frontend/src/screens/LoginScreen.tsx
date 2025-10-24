@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { Button, Input } from '../components';
 import { useAuth } from '../context/AuthContext';
+import { DEVELOPER_ACCOUNT } from '../services/mockData';
 
 export const LoginScreen: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -26,6 +27,11 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
+  const fillDemoCredentials = () => {
+    setUsername(DEVELOPER_ACCOUNT.username);
+    setPassword(DEVELOPER_ACCOUNT.password);
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.content}>
@@ -33,6 +39,23 @@ export const LoginScreen: React.FC = () => {
         <Text style={styles.subtitle}>
           {isRegistering ? 'Create your account' : 'Sign in to your account'}
         </Text>
+
+        {!isRegistering && (
+          <View style={styles.demoBox}>
+            <Text style={styles.demoTitle}>🧑‍💻 Demo Account</Text>
+            <Text style={styles.demoText}>
+              Username: <Text style={styles.demoCode}>{DEVELOPER_ACCOUNT.username}</Text>
+            </Text>
+            <Text style={styles.demoText}>
+              Password: <Text style={styles.demoCode}>{DEVELOPER_ACCOUNT.password}</Text>
+            </Text>
+            <Button
+              title="Use Demo Account"
+              onPress={fillDemoCredentials}
+              variant="secondary"
+            />
+          </View>
+        )}
 
         <View style={styles.form}>
           <Input
@@ -103,7 +126,31 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#6b7280',
     textAlign: 'center',
-    marginBottom: 32,
+    marginBottom: 24,
+  },
+  demoBox: {
+    backgroundColor: '#dbeafe',
+    borderWidth: 2,
+    borderColor: '#3b82f6',
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 24,
+  },
+  demoTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1e40af',
+    marginBottom: 8,
+  },
+  demoText: {
+    fontSize: 14,
+    color: '#1e40af',
+    marginBottom: 4,
+  },
+  demoCode: {
+    fontFamily: 'Courier New',
+    fontWeight: 'bold',
+    color: '#1e3a8a',
   },
   form: {
     gap: 16,
