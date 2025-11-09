@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Card } from '../components';
 import { useAuth } from '../context/AuthContext';
-import { transactionApi, budgetApi, categoryApi } from '../services/api';
-import type { Transaction, Budget, Category } from '../types';
+import { transactionApi, sourceApi, categoryApi } from '../services/api';
+import type { Transaction, Source, Category } from '../types';
 
 export const DashboardScreen: React.FC = () => {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [sources, setSources] = useState<Source[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -21,14 +21,14 @@ export const DashboardScreen: React.FC = () => {
     
     try {
       setLoading(true);
-      const [transactionsData, budgetsData, categoriesData] = await Promise.all([
+      const [transactionsData, sourcesData, categoriesData] = await Promise.all([
         transactionApi.getAll(user.id),
-        budgetApi.getAll(user.id),
+        sourceApi.getAll(user.id),
         categoryApi.getAll(),
       ]);
       
       setTransactions(transactionsData);
-      setBudgets(budgetsData);
+      setSources(sourcesData);
       setCategories(categoriesData);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
@@ -49,11 +49,14 @@ export const DashboardScreen: React.FC = () => {
       .reduce((sum, t) => sum + t.amount, 0);
   };
 
-  const calculateBudgetUtilization = () => {
-    if (budgets.length === 0) return 0;
-    const totalBudget = budgets.reduce((sum, b) => sum + b.amount, 0);
-    const totalExpenses = calculateTotalExpenses();
-    return totalBudget > 0 ? (totalExpenses / totalBudget) * 100 : 0;
+  const calculateSpendingBySource = () => {
+    const spending: Record<number, number> = {};
+    transactions
+      .filter(t => t.type === 'EXPENSE')
+      .forEach(t => {
+        spending[t.sourceId] = (spending[t.sourceId] || 0) + t.amount;
+      });
+    return spending;
   };
 
   if (loading) {
@@ -97,13 +100,31 @@ export const DashboardScreen: React.FC = () => {
         </Card>
 
         <Card>
-          <Text style={styles.cardTitle}>Budget Status</Text>
-          <Text style={styles.budgetText}>
-            Total Budgets: {budgets.length}
+          <Text style={styles.cardTitle}>Money Sources</Text>
+          <Text style={styles.sourceText}>
+            Total Sources: {sources.length}
           </Text>
-          <Text style={styles.budgetText}>
-            Utilization: {calculateBudgetUtilization().toFixed(1)}%
-          </Text>
+          {sources.length > 0 && (
+            <>
+              <Text style={styles.sourceText}>
+                Spending by Source:
+              </Text>
+              {sources.map((source) => {
+                const spending = calculateSpendingBySource()[source.id] || 0;
+                return (
+                  <View key={source.id} style={styles.sourceItem}>
+                    <Text style={styles.sourceItemIcon}>{source.icon}</Text>
+                    <View style={styles.sourceItemContent}>
+                      <Text style={styles.sourceItemName}>{source.name}</Text>
+                      <Text style={styles.sourceItemAmount}>
+                        ${spending.toFixed(2)}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </>
+          )}
         </Card>
 
         <Card>
@@ -212,6 +233,38 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#374151',
     marginBottom: 8,
+  },
+  sourceText: {
+    fontSize: 16,
+    color: '#374151',
+    marginBottom: 8,
+  },
+  sourceItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    marginVertical: 4,
+    backgroundColor: '#f9fafb',
+    borderRadius: 6,
+  },
+  sourceItemIcon: {
+    fontSize: 20,
+    marginRight: 12,
+  },
+  sourceItemContent: {
+    flex: 1,
+  },
+  sourceItemName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
+  },
+  sourceItemAmount: {
+    fontSize: 14,
+    color: '#ef4444',
+    fontWeight: '600',
+    marginTop: 2,
   },
   transactionItem: {
     flexDirection: 'row',

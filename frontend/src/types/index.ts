@@ -20,24 +20,25 @@ export interface TransactionItem {
   description: string;
 }
 
+export interface Source {
+  id: number;
+  userId: number;
+  name: string;
+  icon: string;
+  color: string;
+  createdAt: string;
+}
+
 export interface Transaction {
   id: number;
   userId: number;
   categoryId: number;
+  sourceId: number;
   amount: number;
   description: string;
   date: string;
   type: 'EXPENSE' | 'INCOME';
   items?: TransactionItem[];
-}
-
-export interface Budget {
-  id: number;
-  userId: number;
-  categoryId: number;
-  amount: number;
-  periodStart: string;
-  periodEnd: string;
 }
 
 export interface LoginCredentials {

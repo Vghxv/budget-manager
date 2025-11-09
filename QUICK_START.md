@@ -32,20 +32,21 @@ After `npm install` and `npm start`:
    
 2. **View Dashboard** ✅
    - See balance overview
-   - View budget status
+   - View money sources and spending by source
    - Check recent transactions
    
 3. **Browse Transactions** ✅
    - View all transactions
+   - See money source information
    - Delete transactions
    
 4. **Explore Categories** ✅
    - See expense categories
    - See income categories
    
-5. **Manage Budgets** ✅
-   - View all budgets
-   - Delete budgets
+5. **Manage Money Sources** ✅
+   - View all money sources
+   - Delete sources
 
 ## 🚫 What You Can't Do Yet
 
@@ -53,7 +54,7 @@ These features are intentionally minimal:
 
 - ❌ Add new transactions (no form yet)
 - ❌ Add new categories (no form yet)
-- ❌ Add new budgets (no form yet)
+- ❌ Add new sources (no form yet)
 - ❌ Edit existing items (no edit screens)
 - ❌ Filter by date range
 - ❌ View charts/graphs
@@ -179,12 +180,12 @@ Suggested order:
 
 1. ✅ Get basic app running (you're here!)
 2. ➡️ Add "Create Transaction" form
-3. ➡️ Add "Create Budget" form
+3. ➡️ Add "Create Source" form
 4. ➡️ Add "Create Category" form
 5. ➡️ Add edit functionality
 6. ➡️ Add date filtering
 7. ➡️ Add charts (recharts or victory-native)
-8. ➡️ Add complex budget analysis feature
+8. ➡️ Add complex spending analysis feature by source
 
 ## 💡 Pro Tips
 

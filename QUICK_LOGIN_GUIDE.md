@@ -30,18 +30,18 @@ Once logged in, you can:
 ### 📊 Dashboard
 - View financial overview
 - See income, expenses, and net balance
-- Check budget utilization
+- Check money sources and spending by source
 - Browse recent transactions
 
 ### 💳 Transactions
 - View all 12 sample transactions
-- See transaction details and dates
+- See transaction details, dates, and money sources
 - Delete transactions
 
-### 💰 Budgets  
-- View 4 monthly budgets
-- See budget amounts and periods
-- Delete budgets
+### 💰 Sources  
+- View 3 money sources (Bank Debit Card, Credit Card, Cash)
+- See source icons and colors
+- Delete sources
 
 ### 📑 Categories
 - Browse all 10 categories
@@ -74,6 +74,13 @@ Once logged in, you can:
 - Transportation: $300
 - Entertainment: $150
 - **Total: $1,050/month**
+
+## Money Sources
+
+Sample money sources included:
+- **Bank Debit Card** 🏦 - Blue color
+- **Credit Card** 💳 - Pink color
+- **Cash** 💵 - Green color
 
 ## Registration (Optional)
 
@@ -112,8 +119,9 @@ Want to test with different data?
 
 💡 **Demo Button is Fastest** - Use the "Use Demo Account" button for instant login
 💡 **Create Test Accounts** - Each new registration gives you fresh sample data
-💡 **Try Deleting Items** - Delete transactions/budgets to test the full flow
+💡 **Try Deleting Items** - Delete transactions/sources to test the full flow
 💡 **Check Calculations** - Dashboard math: Income - Expenses = Net Balance
+💡 **Track by Source** - See spending breakdown by money source on Dashboard
 
 ---
 

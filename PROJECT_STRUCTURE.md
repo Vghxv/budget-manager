@@ -19,14 +19,14 @@ budget-manager-bie-tjv/
 │   │
 │   ├── 📁 types/
 │   │   └── index.ts           # TypeScript interfaces
-│   │                          # (User, Category, Transaction, Budget, etc.)
+│   │                          # (User, Category, Transaction, Source, etc.)
 │   │
 │   ├── 📁 services/
 │   │   └── api.ts             # Axios API client
 │   │                          # ├── userApi
 │   │                          # ├── categoryApi
 │   │                          # ├── transactionApi
-│   │                          # └── budgetApi
+│   │                          # └── sourceApi
 │   │
 │   ├── 📁 context/
 │   │   └── AuthContext.tsx    # Auth state management
@@ -46,7 +46,7 @@ budget-manager-bie-tjv/
 │   │   ├── DashboardScreen.tsx # 📊 Main overview
 │   │   ├── TransactionsScreen.tsx # 💰 Transaction list
 │   │   ├── CategoriesScreen.tsx # 🏷️  Category list
-│   │   ├── BudgetsScreen.tsx  # 💳 Budget management
+│   │   ├── SourcesScreen.tsx  # 💳 Money source management
 │   │   └── index.ts           # Screen exports
 │   │
 │   └── 📁 navigation/
@@ -99,7 +99,7 @@ App
                     ├── Dashboard Tab (🏠)
                     ├── Transactions Tab (📝)
                     ├── Categories Tab (🏷️)
-                    └── Budgets Tab (💳)
+                    └── Sources Tab (💳)
 ```
 
 ## 📱 Screen Hierarchy
@@ -114,9 +114,9 @@ DashboardScreen (Home Tab)
     │   ├── Total Income
     │   ├── Total Expenses
     │   └── Net Balance
-    ├── Budget Status Card
-    │   ├── Total Budgets
-    │   └── Utilization %
+    ├── Money Sources Card
+    │   ├── Total Sources
+    │   └── Spending by Source
     └── Recent Transactions Card
         └── Last 5 transactions
 
@@ -125,6 +125,7 @@ TransactionsScreen (Transactions Tab)
         └── For each transaction:
             ├── Description
             ├── Category & Date
+            ├── Money Source (icon + name)
             ├── Amount (colored)
             └── Delete Button
 
@@ -134,12 +135,12 @@ CategoriesScreen (Categories Tab)
     └── Income Categories Section
         └── Cards with color indicator
 
-BudgetsScreen (Budgets Tab)
-    └── Budget List
-        └── For each budget:
-            ├── Category Name
-            ├── Amount
-            ├── Period (start - end)
+SourcesScreen (Sources Tab)
+    └── Money Sources List
+        └── For each source:
+            ├── Icon & Name
+            ├── Date Added
+            ├── Color Indicator
             └── Delete Button
 ```
 
@@ -188,21 +189,21 @@ LoginScreen
 
 DashboardScreen
 ├── GET /api/transactions?userId={id}
-├── GET /api/budgets?userId={id}
+├── GET /api/sources?userId={id}
 └── GET /api/categories
 
 TransactionsScreen
 ├── GET /api/transactions?userId={id}
 ├── GET /api/categories
+├── GET /api/sources?userId={id}
 └── DELETE /api/transactions/{id}
 
 CategoriesScreen
 └── GET /api/categories
 
-BudgetsScreen
-├── GET /api/budgets?userId={id}
-├── GET /api/categories
-└── DELETE /api/budgets/{id}
+SourcesScreen
+├── GET /api/sources?userId={id}
+└── DELETE /api/sources/{id}
 ```
 
 ## 🎯 Component Reusability

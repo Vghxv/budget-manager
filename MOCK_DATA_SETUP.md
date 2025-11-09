@@ -63,15 +63,14 @@ Sample transactions are provided for October 2024:
 - Total Expenses: ~$662.30
 - Net Balance: ~$5,037.70
 
-### Budgets (4 total)
+### Money Sources (3 total)
 
-Monthly budgets for October 2024:
-- **Groceries:** $400
-- **Dining Out:** $200
-- **Transportation:** $300
-- **Entertainment:** $150
+Sample money sources for tracking transaction origins:
+- **Bank Debit Card** (🏦) - Blue color
+- **Credit Card** (💳) - Pink color
+- **Cash** (💵) - Green color
 
-**Total Monthly Budget:** $1,050
+Each transaction is associated with one of these sources.
 
 ## Files Created/Modified
 
@@ -133,8 +132,8 @@ No other changes are needed - all endpoint functions will use the `api` axios in
 
 1. **Login Screen** → Enter developer credentials or use the demo button
 2. **Dashboard** → See financial overview with sample data
-3. **Transactions** → Browse all transactions with dates and amounts
-4. **Budgets** → View budget allocation across categories
+3. **Transactions** → Browse all transactions with dates, amounts, and sources
+4. **Sources** → View all money sources
 5. **Categories** → See all available expense and income categories
 
 ### Features to Test
@@ -142,9 +141,9 @@ No other changes are needed - all endpoint functions will use the `api` axios in
 - ✅ Login with developer account
 - ✅ User registration (creates new mock user)
 - ✅ Dashboard calculations (income, expenses, net balance)
-- ✅ Budget utilization percentage
+- ✅ Money source tracking with spending breakdown
 - ✅ Transaction filtering by category
-- ✅ Budget and transaction CRUD operations (delete)
+- ✅ Transaction and source CRUD operations (delete)
 - ✅ Category list organization (expense vs. income)
 
 ## Extending Mock Data
@@ -155,21 +154,20 @@ To add more sample data:
 2. Add entries to the respective mock arrays:
    - `mockUsers` - Add new user objects
    - `mockCategories` - Add new categories
-   - `mockTransactions` - Add new transactions
-   - `mockBudgets` - Add new budgets
+   - `mockTransactions` - Add new transactions (with sourceId)
+   - `mockSources` - Add new sources
 3. Ensure IDs are unique and increment properly
 
-### Example: Adding a New Transaction
+### Example: Adding a New Source
 
 ```typescript
 {
-  id: 13,
+  id: 4,
   userId: 1,
-  categoryId: 1,
-  amount: 95.75,
-  description: 'Organic groceries',
-  date: new Date(2024, 9, 24).toISOString(),
-  type: 'EXPENSE',
+  name: 'PayPal',
+  icon: '📱',
+  color: '#0070ba',
+  createdAt: new Date(2024, 0, 15).toISOString(),
 }
 ```
 
@@ -187,3 +185,4 @@ To add more sample data:
 - [ ] Include example recurring transactions
 - [ ] Add transaction tags and notes
 - [ ] Create fixture data for different financial scenarios
+- [ ] Add more money source types

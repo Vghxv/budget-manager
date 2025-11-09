@@ -1,4 +1,4 @@
-import type { User, Category, Transaction, Budget } from '../types';
+import type { User, Category, Transaction, Source } from '../types';
 
 // Developer account for testing
 export const DEVELOPER_ACCOUNT = {
@@ -100,6 +100,7 @@ export const mockTransactions: Transaction[] = [
     id: 1,
     userId: 1,
     categoryId: 1,
+    sourceId: 1,
     amount: 85.5,
     description: 'Weekly grocery shopping',
     date: new Date(2024, 9, 23).toISOString(),
@@ -109,6 +110,7 @@ export const mockTransactions: Transaction[] = [
     id: 2,
     userId: 1,
     categoryId: 2,
+    sourceId: 2,
     amount: 45.0,
     description: 'Dinner with friends',
     date: new Date(2024, 9, 22).toISOString(),
@@ -118,6 +120,7 @@ export const mockTransactions: Transaction[] = [
     id: 3,
     userId: 1,
     categoryId: 3,
+    sourceId: 1,
     amount: 50.0,
     description: 'Gas for car',
     date: new Date(2024, 9, 21).toISOString(),
@@ -127,6 +130,7 @@ export const mockTransactions: Transaction[] = [
     id: 4,
     userId: 1,
     categoryId: 8,
+    sourceId: 1,
     amount: 5000.0,
     description: 'Monthly salary',
     date: new Date(2024, 9, 20).toISOString(),
@@ -136,6 +140,7 @@ export const mockTransactions: Transaction[] = [
     id: 5,
     userId: 1,
     categoryId: 4,
+    sourceId: 1,
     amount: 150.0,
     description: 'Electric bill',
     date: new Date(2024, 9, 19).toISOString(),
@@ -145,6 +150,7 @@ export const mockTransactions: Transaction[] = [
     id: 6,
     userId: 1,
     categoryId: 5,
+    sourceId: 3,
     amount: 25.0,
     description: 'Movie tickets',
     date: new Date(2024, 9, 18).toISOString(),
@@ -154,6 +160,7 @@ export const mockTransactions: Transaction[] = [
     id: 7,
     userId: 1,
     categoryId: 1,
+    sourceId: 3,
     amount: 62.3,
     description: 'Groceries and supplies',
     date: new Date(2024, 9, 17).toISOString(),
@@ -163,6 +170,7 @@ export const mockTransactions: Transaction[] = [
     id: 8,
     userId: 1,
     categoryId: 9,
+    sourceId: 1,
     amount: 500.0,
     description: 'Freelance project payment',
     date: new Date(2024, 9, 16).toISOString(),
@@ -172,6 +180,7 @@ export const mockTransactions: Transaction[] = [
     id: 9,
     userId: 1,
     categoryId: 6,
+    sourceId: 2,
     amount: 120.0,
     description: 'New shoes',
     date: new Date(2024, 9, 15).toISOString(),
@@ -181,6 +190,7 @@ export const mockTransactions: Transaction[] = [
     id: 10,
     userId: 1,
     categoryId: 7,
+    sourceId: 3,
     amount: 75.0,
     description: 'Doctor visit',
     date: new Date(2024, 9, 14).toISOString(),
@@ -190,6 +200,7 @@ export const mockTransactions: Transaction[] = [
     id: 11,
     userId: 1,
     categoryId: 2,
+    sourceId: 3,
     amount: 35.5,
     description: 'Coffee and lunch',
     date: new Date(2024, 9, 13).toISOString(),
@@ -199,6 +210,7 @@ export const mockTransactions: Transaction[] = [
     id: 12,
     userId: 1,
     categoryId: 10,
+    sourceId: 1,
     amount: 200.0,
     description: 'Stock dividend',
     date: new Date(2024, 9, 12).toISOString(),
@@ -206,39 +218,31 @@ export const mockTransactions: Transaction[] = [
   },
 ];
 
-// Mock budgets
-export const mockBudgets: Budget[] = [
+// Mock sources (money sources)
+export const mockSources: Source[] = [
   {
     id: 1,
     userId: 1,
-    categoryId: 1,
-    amount: 400.0,
-    periodStart: new Date(2024, 9, 1).toISOString(),
-    periodEnd: new Date(2024, 9, 31).toISOString(),
+    name: 'Bank Debit Card',
+    icon: '🏦',
+    color: '#3b82f6',
+    createdAt: new Date(2024, 0, 1).toISOString(),
   },
   {
     id: 2,
     userId: 1,
-    categoryId: 2,
-    amount: 200.0,
-    periodStart: new Date(2024, 9, 1).toISOString(),
-    periodEnd: new Date(2024, 9, 31).toISOString(),
+    name: 'Credit Card',
+    icon: '💳',
+    color: '#ec4899',
+    createdAt: new Date(2024, 0, 5).toISOString(),
   },
   {
     id: 3,
     userId: 1,
-    categoryId: 3,
-    amount: 300.0,
-    periodStart: new Date(2024, 9, 1).toISOString(),
-    periodEnd: new Date(2024, 9, 31).toISOString(),
-  },
-  {
-    id: 4,
-    userId: 1,
-    categoryId: 5,
-    amount: 150.0,
-    periodStart: new Date(2024, 9, 1).toISOString(),
-    periodEnd: new Date(2024, 9, 31).toISOString(),
+    name: 'Cash',
+    icon: '💵',
+    color: '#10b981',
+    createdAt: new Date(2024, 0, 10).toISOString(),
   },
 ];
 

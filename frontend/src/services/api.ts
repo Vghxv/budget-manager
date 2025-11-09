@@ -1,10 +1,10 @@
 import axios from 'axios';
-import type { User, Category, Transaction, Budget, LoginCredentials } from '../types';
+import type { User, Category, Transaction, Source, LoginCredentials } from '../types';
 import {
   validateCredentials,
   mockCategories,
   mockTransactions,
-  mockBudgets,
+  mockSources,
   mockUsers,
   generateMockToken,
 } from './mockData';
@@ -244,63 +244,110 @@ export const transactionApi = {
   },
 };
 
-// Budget endpoints
-export const budgetApi = {
+// Source endpoints
+export const sourceApi = {
   getAll: async (userId: number) => {
     if (useMockData) {
       await mockDelay();
-      return mockBudgets.filter(b => b.userId === userId).map(b => ({ ...b }));
+      return mockSources.filter(s => s.userId === userId).map(s => ({ ...s }));
     }
-    const response = await api.get<Budget[]>('/budgets', { params: { userId } });
+    const response = await api.get<Source[]>('/sources', { params: { userId } });
     return response.data;
   },
   
   getById: async (id: number) => {
     if (useMockData) {
       await mockDelay();
-      const budget = mockBudgets.find(b => b.id === id);
-      if (!budget) {
-        throw new Error('Budget not found');
+      const source = mockSources.find(s => s.id === id);
+      if (!source) {
+        throw new Error('Source not found');
       }
-      return { ...budget };
+      return { ...source };
     }
-    const response = await api.get<Budget>(`/budgets/${id}`);
+    const response = await api.get<Source>(`/sources/${id}`);
     return response.data;
   },
   
-  create: async (budget: Omit<Budget, 'id'>) => {
+  create: async (source: Omit<Source, 'id'>) => {
     if (useMockData) {
       await mockDelay();
-      const newId = Math.max(...mockBudgets.map(b => b.id), 0) + 1;
-      const newBudget = { ...budget, id: newId } as Budget;
-      mockBudgets.push(newBudget);
-      return newBudget;
+      const newId = Math.max(...mockSources.map(s => s.id), 0) + 1;
+      const newSource = { ...source, id: newId } as Source;
+      mockSources.push(newSource);
+      return newSource;
     }
-    const response = await api.post<Budget>('/budgets', budget);
+    const response = await api.post<Source>('/sources', source);
     return response.data;
   },
   
-  update: async (id: number, budget: Partial<Budget>) => {
+  update: async (id: number, source: Partial<Source>) => {
     if (useMockData) {
       await mockDelay();
-      const index = mockBudgets.findIndex(b => b.id === id);
+      const index = mockSources.findIndex(s => s.id === id);
       if (index === -1) {
-        throw new Error('Budget not found');
+        throw new Error('Source not found');
       }
-      mockBudgets[index] = { ...mockBudgets[index], ...budget };
-      return mockBudgets[index];
+      mockSources[index] = { ...mockSources[index], ...source };
+      return mockSources[index];
     }
-    const response = await api.put<Budget>(`/budgets/${id}`, budget);
+    const response = await api.put<Source>(`/sources/${id}`, source);
     return response.data;
   },
   
   delete: async (id: number) => {
     if (useMockData) {
       await mockDelay();
-      const index = mockBudgets.findIndex(b => b.id === id);
+      const index = mockSources.findIndex(s => s.id === id);
       if (index !== -1) {
-        mockBudgets.splice(index, 1);
+        mockSources.splice(index, 1);
       }
+      return;
+    }
+    await api.delete(`/sources/${id}`);
+  },
+};
+
+// Budget endpoints (deprecated - kept for backward compatibility)
+export const budgetApi = {
+  getAll: async (userId: number) => {
+    if (useMockData) {
+      await mockDelay();
+      return [];
+    }
+    const response = await api.get<any[]>('/budgets', { params: { userId } });
+    return response.data;
+  },
+  
+  getById: async (id: number) => {
+    if (useMockData) {
+      await mockDelay();
+      throw new Error('Budget not found');
+    }
+    const response = await api.get<any>(`/budgets/${id}`);
+    return response.data;
+  },
+  
+  create: async (budget: any) => {
+    if (useMockData) {
+      await mockDelay();
+      throw new Error('Budgets not supported');
+    }
+    const response = await api.post<any>('/budgets', budget);
+    return response.data;
+  },
+  
+  update: async (id: number, budget: any) => {
+    if (useMockData) {
+      await mockDelay();
+      throw new Error('Budgets not supported');
+    }
+    const response = await api.put<any>(`/budgets/${id}`, budget);
+    return response.data;
+  },
+  
+  delete: async (id: number) => {
+    if (useMockData) {
+      await mockDelay();
       return;
     }
     await api.delete(`/budgets/${id}`);

@@ -42,24 +42,24 @@ Three-layer architecture:
 
 ### Domain Model
 
-The application manages personal budgets with user accounts, spending categories, financial transactions, and individual line items within transactions.
+The application manages personal finances with user accounts, spending categories, financial transactions, individual line items within transactions, and money sources for tracking transaction origins.
 
 #### Entities
 
 1. **User** - Represents a user account with authentication credentials and profile information
 2. **Category** - Spending/income categories (e.g., "Groceries", "Salary", "Entertainment", "Mixed")
-3. **Transaction** - Financial transactions (expenses or income) that can contain multiple line items
+3. **Transaction** - Financial transactions (expenses or income) that can contain multiple line items and are associated with a money source
 4. **TransactionItem** - Individual items/purchases within a transaction
-5. **Budget** - Budget limits set by users for specific categories and time periods
+5. **Source** - Money sources (e.g., "Bank Debit Card", "Credit Card", "Cash") used to track the origin of transactions
 
 #### Entity Relationships
 
 - **User** – **Transaction**: 1:N
-- **User** – **Budget**: 1:N
+- **User** – **Source**: 1:N
+- **Source** – **Transaction**: 1:N
 - **Category** – **Transaction**: 1:N
 - **Category** – **TransactionItem**: 1:N
 - **Transaction** – **TransactionItem**: 1:N
-- **Category** – **Budget**: 1:N
 - **User** – **Category**: M:N (Users can tag/favorite categories)
 
 #### Category Assignment Logic
@@ -79,23 +79,24 @@ The application manages personal budgets with user accounts, spending categories
 
 - `users` - User accounts (id, username, email, password_hash, created_at)
 - `categories` - Spending categories (id, name, type [EXPENSE/INCOME], color, icon)
-- `transactions` - Financial transactions (id, user_id, category_id, amount, description, date, type)
-- `budgets` - Budget limits (id, user_id, category_id, amount, period_start, period_end)
+- `transactions` - Financial transactions (id, user_id, category_id, source_id, amount, description, date, type)
+- `sources` - Money sources (id, user_id, name, icon, color, created_at)
+- `transaction_items` - Individual items within transactions (id, transaction_id, category_id, amount, description)
 - `user_favorite_categories` - M:N junction table (user_id, category_id, added_at)
 
 ### Complex Query
 
-**Monthly Category Spending Report:**
+**Monthly Category Spending Report by Source:**
 
-JPQL query calculating total spending per category for a user within a date range, with budget utilization percentage:
+JPQL query calculating total spending per category and source for a user within a date range:
 
 ```sql
-SELECT c.name, SUM(t.amount), b.amount, (SUM(t.amount) / b.amount * 100)
+SELECT c.name, s.name, SUM(t.amount), COUNT(t.id)
 FROM transactions t 
 JOIN categories c ON t.category_id = c.id
-LEFT JOIN budgets b ON b.category_id = c.id AND b.user_id = t.user_id
-WHERE t.user_id = ? AND t.date BETWEEN ? AND ?
-GROUP BY c.id, c.name, b.amount
+JOIN sources s ON t.source_id = s.id
+WHERE t.user_id = ? AND t.date BETWEEN ? AND ? AND t.type = 'EXPENSE'
+GROUP BY c.id, c.name, s.id, s.name
 HAVING SUM(t.amount) > 0
 ORDER BY SUM(t.amount) DESC
 ```
@@ -126,13 +127,12 @@ ORDER BY SUM(t.amount) DESC
 - `GET /api/transactions?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` - Filter by date range
 - `GET /api/transactions?categoryId={id}` - Filter by category
 
-#### Budget Operations
-- `GET /api/budgets` - Get all budgets for authenticated user
-- `GET /api/budgets/{id}` - Get budget by ID
-- `POST /api/budgets` - Create new budget
-- `PUT /api/budgets/{id}` - Update budget
-- `DELETE /api/budgets/{id}` - Delete budget
-- `GET /api/budgets?categoryId={id}` - Get budgets for category
+#### Source Operations
+- `GET /api/sources` - Get all money sources for authenticated user
+- `GET /api/sources/{id}` - Get source by ID
+- `POST /api/sources` - Create new money source
+- `PUT /api/sources/{id}` - Update source
+- `DELETE /api/sources/{id}` - Delete source
 
 #### Favorite Categories (M:N Association)
 - `POST /api/users/{userId}/favorites/{categoryId}` - Add category to favorites
@@ -141,9 +141,9 @@ ORDER BY SUM(t.amount) DESC
 - `GET /api/categories/{categoryId}/favorited-by` - Get users who favorited category
 
 #### Reports & Statistics
-- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by category
-- `GET /api/reports/budget-status?userId={id}` - Current budget utilization
-- `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends
+- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by category and source
+- `GET /api/reports/spending-by-source?userId={id}&month=YYYY-MM` - Spending breakdown by money source
+- `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends by source
 
 **API Documentation:** Available at `/swagger-ui.html`
 
@@ -151,11 +151,11 @@ ORDER BY SUM(t.amount) DESC
 
 **Unit Tests** - Business layer logic
 - Location: `src/test/java/cz/cvut/fit/budgetmanager/service`
-- Tests: UserService, CategoryService, TransactionService, BudgetService
+- Tests: UserService, CategoryService, TransactionService, SourceService
 
 **Integration Tests** - Persistence layer
 - Location: `src/test/java/cz/cvut/fit/budgetmanager/repository`
-- Tests: Repository CRUD operations, complex JPQL queries, M:N associations
+- Tests: Repository CRUD operations, complex JPQL queries, source-transaction associations
 - Uses: @DataJpaTest with H2 in-memory database
 
 **API Tests** - REST controllers
@@ -218,32 +218,32 @@ Approximately 90% code reuse between platforms through shared business logic and
 ### Features
 
 - User authentication and profile management
-- Dashboard with spending overview and budget status
-- Transaction management (add, edit, delete)
+- Dashboard with spending overview and money source tracking
+- Transaction management (add, edit, delete) with source selection
 - Category management with color-coding and icons
-- Budget setting and tracking with visual indicators
-- Monthly spending reports and charts
+- Money source management (bank cards, cash, etc.) with visual indicators
+- Monthly spending reports by category and source
 - Favorite categories for quick transaction entry
 - Responsive design for web and mobile
 
-### Complex Business Operation: Smart Budget Analysis and Auto-Adjustment
+### Complex Business Operation: Spending Analysis by Source and Category
 
-**Description:** Analyzes user spending patterns over the past 3 months, compares against current budget limits, identifies overspending/underspending categories, and suggests adjusted budget limits for the next month.
+**Description:** Analyzes user spending patterns over the past 3 months, breaks down spending by money source and category, identifies high-spending sources, and provides spending trend visualizations.
 
 **API Calls Orchestrated:**
 1. `GET /api/users/{userId}` - User profile
-2. `GET /api/transactions?userId={userId}&startDate={3mo_ago}&endDate={today}` - Transaction history
-3. `GET /api/categories` - Available categories
-4. `GET /api/budgets?userId={userId}` - Current budgets
+2. `GET /api/sources?userId={userId}` - Available money sources
+3. `GET /api/transactions?userId={userId}&startDate={3mo_ago}&endDate={today}` - Transaction history
+4. `GET /api/categories` - Available categories
 5. `GET /api/users/{userId}/favorites` - User's favorite categories
 6. Client-side analysis:
-   - Group transactions by category and month
-   - Calculate average monthly spending per category
-   - Identify overspending (>110% of budget for 2+ months)
-   - Identify underspending (<70% of budget for 2+ months)
-   - Generate budget adjustment recommendations
+   - Group transactions by source, category, and month
+   - Calculate total spending per source across all transactions
+   - Identify which sources are most used
+   - Calculate average transaction amount per source
+   - Generate spending breakdown visualizations
 7. `POST /api/reports/monthly-spending?userId={userId}&month={current}` - Detailed report
-8. `PUT /api/budgets/{budgetId}` or `POST /api/budgets` - Apply approved adjustments
+8. `GET /api/reports/spending-by-source?userId={userId}&month={current}` - Source-based breakdown
 9. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Trend visualization
 
 ### Project Structure
@@ -350,7 +350,7 @@ eas build --platform android
 - [x] ORM (Hibernate/JPA) with PostgreSQL
 - [x] 5 entities with M:N association (user-category)
 - [x] Complete CRUD operations
-- [x] Complex JPQL query (monthly spending report)
+- [x] Complex JPQL query (monthly spending report by source and category)
 - [x] Business layer with transactions
 - [x] RESTful API
 - [x] Proper HTTP status codes
@@ -363,7 +363,7 @@ eas build --platform android
 - [x] JavaScript/TypeScript (React Native)
 - [x] Cross-platform (Web, iOS, Android)
 - [x] REST API integration
-- [x] Complex business operation (9+ API calls)
+- [x] Complex business operation (9+ API calls for spending analysis)
 - [x] Git versioning
 - [x] Arch Linux development
 
@@ -375,10 +375,11 @@ eas build --platform android
 - Data export (CSV, PDF)
 - Recurring transaction templates
 - Multi-currency support
-- Budget sharing
+- Source-based spending limits and alerts
 - Push notifications
 - Offline mode with sync
 - Dark mode
+- Budget return (if needed in future versions)
 
 ### Known Issues
 None currently

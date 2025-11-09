@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { Button, Card } from '../components';
 import { useAuth } from '../context/AuthContext';
-import { transactionApi, categoryApi } from '../services/api';
-import type { Transaction, Category } from '../types';
+import { transactionApi, categoryApi, sourceApi } from '../services/api';
+import type { Transaction, Category, Source } from '../types';
 
 export const TransactionsScreen: React.FC = () => {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [sources, setSources] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -20,13 +21,15 @@ export const TransactionsScreen: React.FC = () => {
     
     try {
       setLoading(true);
-      const [transactionsData, categoriesData] = await Promise.all([
+      const [transactionsData, categoriesData, sourcesData] = await Promise.all([
         transactionApi.getAll(user.id),
         categoryApi.getAll(),
+        sourceApi.getAll(user.id),
       ]);
       
       setTransactions(transactionsData);
       setCategories(categoriesData);
+      setSources(sourcesData);
     } catch (error) {
       console.error('Error loading transactions:', error);
       Alert.alert('Error', 'Failed to load transactions');
@@ -80,6 +83,7 @@ export const TransactionsScreen: React.FC = () => {
         ) : (
           transactions.map((transaction) => {
             const category = categories.find(c => c.id === transaction.categoryId);
+            const source = sources.find(s => s.id === transaction.sourceId);
             return (
               <Card key={transaction.id}>
                 <View style={styles.transactionHeader}>
@@ -90,6 +94,10 @@ export const TransactionsScreen: React.FC = () => {
                     <Text style={styles.transactionMeta}>
                       {category?.name || 'Unknown'} • {new Date(transaction.date).toLocaleDateString()}
                     </Text>
+                    <View style={styles.sourceBadge}>
+                      <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
+                      <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
+                    </View>
                   </View>
                   <Text
                     style={[
@@ -179,5 +187,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#9ca3af',
     textAlign: 'center',
+  },
+  sourceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    backgroundColor: '#f0fdf4',
+    borderRadius: 4,
+    alignSelf: 'flex-start',
+  },
+  sourceIcon: {
+    fontSize: 14,
+    marginRight: 4,
+  },
+  sourceName: {
+    fontSize: 12,
+    color: '#166534',
+    fontWeight: '500',
   },
 });

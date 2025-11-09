@@ -13,14 +13,14 @@
 ### Application Structure
 
 #### 📁 src/types/
-- `index.ts` - TypeScript interfaces for User, Category, Transaction, Budget, etc.
+- `index.ts` - TypeScript interfaces for User, Category, Transaction, Source, etc.
 
 #### 📁 src/services/
 - `api.ts` - Axios-based API client with endpoints for:
   - User authentication (login, register)
   - Categories (CRUD operations)
   - Transactions (CRUD + filtering)
-  - Budgets (CRUD operations)
+  - Sources (CRUD operations)
 
 #### 📁 src/context/
 - `AuthContext.tsx` - React Context for authentication state management
@@ -36,10 +36,10 @@
 
 #### 📁 src/screens/
 - `LoginScreen.tsx` - User authentication (login/register toggle)
-- `DashboardScreen.tsx` - Main overview with balance, budgets, recent transactions
-- `TransactionsScreen.tsx` - List and delete transactions
+- `DashboardScreen.tsx` - Main overview with balance, sources, recent transactions
+- `TransactionsScreen.tsx` - List and delete transactions with source info
 - `CategoriesScreen.tsx` - View expense and income categories
-- `BudgetsScreen.tsx` - View and delete budgets
+- `SourcesScreen.tsx` - View and delete money sources
 - `index.ts` - Screen exports
 
 #### 📁 src/navigation/
@@ -61,13 +61,14 @@
 
 ### Dashboard
 - Balance overview (income vs expenses)
-- Budget status with utilization percentage
+- Money sources tracking with spending breakdown
 - Recent transactions preview
 - Real-time data from API
 
 ### Transaction Management
 - View all transactions
 - Category and date display
+- Money source information
 - Delete transactions with confirmation
 - Empty state handling
 
@@ -76,9 +77,9 @@
 - Visual color indicators
 - Icon support
 
-### Budget Management
-- View all budgets with date ranges
-- Budget amounts per category
+### Source Management
+- View all money sources (bank cards, credit cards, cash, etc.)
+- Visual color indicators and icons
 - Delete functionality
 
 ## 🏗️ Architecture Highlights
@@ -105,7 +106,8 @@
 ### Implemented (Essential Only)
 ✅ User authentication
 ✅ View-only screens for all entities
-✅ Delete operations (transactions, budgets)
+✅ Delete operations (transactions, sources)
+✅ Money source tracking
 ✅ Basic navigation
 ✅ Error handling
 ✅ Loading states
@@ -113,13 +115,13 @@
 ### NOT Yet Implemented (By Design)
 ❌ Add new transaction form
 ❌ Add new category form
-❌ Add new budget form
+❌ Add new source form
 ❌ Edit operations
 ❌ Date range filtering
 ❌ Charts/visualizations
 ❌ Search functionality
 ❌ Sorting options
-❌ Complex budget analysis feature
+❌ Complex spending analysis feature
 ❌ Favorite categories management
 ❌ Multi-item transaction support
 
@@ -198,6 +200,40 @@
 - **API Endpoints Integrated:** 15+
 - **Time to Add Feature:** Low (isolated components)
 - **Time to Debug:** Low (clear structure)
+
+## 🎨 Design Decisions
+
+### Why Bottom Tabs?
+- Common mobile pattern
+- Easy navigation
+- All main features accessible
+
+### Why Context for Auth Only?
+- Auth state is truly global
+- Other data can be local/fetched as needed
+- Prevents over-engineering
+
+### Why No State Management Library?
+- Not needed for this scale
+- React hooks + Context sufficient
+- Easier to understand
+
+### Why Separate API Service?
+- Centralized API logic
+- Easy to modify endpoints
+- Reusable across app
+- Type-safe calls
+
+## 🚦 Current State
+
+**Status:** ✅ **READY FOR DEVELOPMENT**
+
+The frontend is set up as a minimal working skeleton. You can:
+1. Start the app immediately after `npm install`
+2. See all screens (once logged in)
+3. Test API integration
+4. Add features incrementally
+5. Manage money sources and track transactions by payment method
 
 ## 🎨 Design Decisions
 
