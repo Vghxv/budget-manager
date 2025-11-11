@@ -108,6 +108,27 @@ export const TransactionsScreen: React.FC = () => {
                     {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
                   </Text>
                 </View>
+                {transaction.items && transaction.items.length > 0 && (
+                  <View style={styles.itemsContainer}>
+                    <Text style={styles.itemsTitle}>Items:</Text>
+                    {transaction.items.map((item) => {
+                      const itemCategory = categories.find(c => c.id === item.categoryId);
+                      return (
+                        <View key={item.id} style={styles.itemRow}>
+                          <View style={styles.itemInfo}>
+                            <Text style={styles.itemDescription}>{item.description}</Text>
+                            {itemCategory && (
+                              <Text style={styles.itemCategory}>{itemCategory.name}</Text>
+                            )}
+                          </View>
+                          <Text style={styles.itemAmount}>
+                            ${item.amount.toFixed(2)}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
                 <Button
                   title="Delete"
                   onPress={() => handleDelete(transaction.id)}
@@ -206,5 +227,46 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#166534',
     fontWeight: '500',
+  },
+  itemsContainer: {
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#e5e7eb',
+  },
+  itemsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 12,
+  },
+  itemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: '#f9fafb',
+    borderRadius: 6,
+    marginBottom: 6,
+  },
+  itemInfo: {
+    flex: 1,
+  },
+  itemDescription: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
+    marginBottom: 2,
+  },
+  itemCategory: {
+    fontSize: 12,
+    color: '#6b7280',
+  },
+  itemAmount: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+    marginLeft: 12,
   },
 });
