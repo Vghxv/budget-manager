@@ -4,7 +4,7 @@ import type { User, Category, Transaction, Source, TransactionItem } from '../ty
 export const DEVELOPER_ACCOUNT = {
   username: 'developer',
   password: 'developer123',
-  email: 'developer@budgetmanager.local',
+  email: 'developer@expensetracker.local',
 };
 
 // Mock user data
@@ -12,7 +12,7 @@ export const mockUsers: Record<string, User & { password: string; email: string 
   developer: {
     id: 1,
     username: 'developer',
-    email: 'developer@budgetmanager.local',
+    email: 'developer@expensetracker.local',
     password: 'developer123',
     createdAt: new Date(2024, 0, 1).toISOString(),
   },

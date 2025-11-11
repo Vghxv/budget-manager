@@ -307,51 +307,7 @@ export const sourceApi = {
   },
 };
 
-// Budget endpoints (deprecated - kept for backward compatibility)
-export const budgetApi = {
-  getAll: async (userId: number) => {
-    if (useMockData) {
-      await mockDelay();
-      return [];
-    }
-    const response = await api.get<any[]>('/budgets', { params: { userId } });
-    return response.data;
-  },
-  
-  getById: async (id: number) => {
-    if (useMockData) {
-      await mockDelay();
-      throw new Error('Budget not found');
-    }
-    const response = await api.get<any>(`/budgets/${id}`);
-    return response.data;
-  },
-  
-  create: async (budget: any) => {
-    if (useMockData) {
-      await mockDelay();
-      throw new Error('Budgets not supported');
-    }
-    const response = await api.post<any>('/budgets', budget);
-    return response.data;
-  },
-  
-  update: async (id: number, budget: any) => {
-    if (useMockData) {
-      await mockDelay();
-      throw new Error('Budgets not supported');
-    }
-    const response = await api.put<any>(`/budgets/${id}`, budget);
-    return response.data;
-  },
-  
-  delete: async (id: number) => {
-    if (useMockData) {
-      await mockDelay();
-      return;
-    }
-    await api.delete(`/budgets/${id}`);
-  },
-};
+// Budget endpoints (deprecated - removed as this is an expense tracker, not a budgeting app)
+// Budget planning features may be added in future versions if needed
 
 export default api;

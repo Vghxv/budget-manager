@@ -1,8 +1,8 @@
-# Personal Budget Manager
+# Personal Expense Tracker
 
 ## Project Description
 
-A cross-platform budgeting application that helps users track their income and expenses, categorize transactions, set budget limits for different spending categories, and generate spending reports. The application allows multiple users to manage their personal finances independently while sharing category definitions across the system
+A cross-platform expense tracking application that helps users record their income and expenses, categorize transactions, analyze spending patterns, and generate spending reports.
 
 ---
 
@@ -150,16 +150,16 @@ ORDER BY SUM(t.amount) DESC
 ### Testing
 
 **Unit Tests** - Business layer logic
-- Location: `src/test/java/cz/cvut/fit/budgetmanager/service`
+- Location: `src/test/java/cz/cvut/fit/expensetracker/service`
 - Tests: UserService, CategoryService, TransactionService, SourceService
 
 **Integration Tests** - Persistence layer
-- Location: `src/test/java/cz/cvut/fit/budgetmanager/repository`
+- Location: `src/test/java/cz/cvut/fit/expensetracker/repository`
 - Tests: Repository CRUD operations, complex JPQL queries, source-transaction associations
 - Uses: @DataJpaTest with H2 in-memory database
 
 **API Tests** - REST controllers
-- Location: `src/test/java/cz/cvut/fit/budgetmanager/controller`
+- Location: `src/test/java/cz/cvut/fit/expensetracker/controller`
 - Tests: REST endpoints, HTTP status codes, request/response validation
 - Uses: @WebMvcTest and MockMvc
 
@@ -176,17 +176,17 @@ ORDER BY SUM(t.amount) DESC
 
 #### Database Setup
 ```sql
-CREATE DATABASE budget_manager;
-CREATE USER 'budget_user'@'localhost' IDENTIFIED BY 'budget_password';
-GRANT ALL PRIVILEGES ON budget_manager.* TO 'budget_user'@'localhost';
+CREATE DATABASE expense_tracker;
+CREATE USER 'expense_user'@'localhost' IDENTIFIED BY 'expense_password';
+GRANT ALL PRIVILEGES ON expense_tracker.* TO 'expense_user'@'localhost';
 ```
 
 #### Configuration
 Edit `src/main/resources/application.properties`:
 ```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/budget_manager
-spring.datasource.username=budget_user
-spring.datasource.password=budget_password
+spring.datasource.url=jdbc:postgresql://localhost:5432/expense_tracker
+spring.datasource.username=expense_user
+spring.datasource.password=expense_password
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 ```
@@ -200,7 +200,7 @@ spring.jpa.show-sql=true
 Server starts on `http://localhost:8080`
 
 ### Repository
-- **GitLab:** `gitlab.fit.cvut.cz/[username]/budget-manager-server`
+- **GitLab:** `gitlab.fit.cvut.cz/[username]/expense-tracker-server`
 
 ---
 
@@ -249,7 +249,7 @@ Approximately 90% code reuse between platforms through shared business logic and
 ### Project Structure
 
 ```
-budget-manager-client/
+expense-tracker-client/
 ├── app/                          # Expo configuration
 ├── src/
 │   ├── components/               # Reusable components
@@ -276,7 +276,7 @@ budget-manager-client/
 ```bash
 sudo pacman -S nodejs npm
 npm install -g expo-cli
-cd budget-manager-client
+cd expense-tracker-client
 npm install
 ```
 
@@ -375,11 +375,11 @@ eas build --platform android
 - Data export (CSV, PDF)
 - Recurring transaction templates
 - Multi-currency support
-- Source-based spending limits and alerts
+- Spending alerts and notifications
 - Push notifications
 - Offline mode with sync
 - Dark mode
-- Budget return (if needed in future versions)
+- Budget planning features (if needed in future versions)
 
 ### Known Issues
 None currently

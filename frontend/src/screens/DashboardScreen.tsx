@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#1f2937',
   },
-  budgetText: {
+  infoText: {
     fontSize: 16,
     color: '#374151',
     marginBottom: 8,

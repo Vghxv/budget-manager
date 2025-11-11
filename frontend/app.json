@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Budget Manager",
-    "slug": "budget-manager-client",
+    "name": "Expense Tracker",
+    "slug": "expense-tracker-client",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -11,10 +11,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.budgetmanager.app"
+      "bundleIdentifier": "com.expensetracker.app"
     },
     "android": {
-      "package": "com.budgetmanager.app"
+      "package": "com.expensetracker.app"
     },
     "web": {
       "bundler": "metro"

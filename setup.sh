@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# Budget Manager Client - Quick Start Script
+# Expense Tracker Client - Quick Start Script
 
-echo "🚀 Budget Manager Client Setup"
+echo "🚀 Expense Tracker Client Setup"
 echo "================================"
 echo ""
 

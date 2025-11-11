@@ -35,7 +35,7 @@ export const LoginScreen: React.FC = () => {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.title}>Budget Manager</Text>
+        <Text style={styles.title}>Expense Tracker</Text>
         <Text style={styles.subtitle}>
           {isRegistering ? 'Create your account' : 'Sign in to your account'}
         </Text>
