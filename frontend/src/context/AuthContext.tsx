@@ -44,8 +44,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setState(prev => ({ ...prev, isLoading: true, error: null }));
       await userApi.register(userData);
       // After registration, automatically login
-      await login({ username: userData.username, password: userData.password });
+      try {
+        await login({ username: userData.username, password: userData.password });
+      } catch (loginError: any) {
+        // Registration succeeded but login failed
+        setState(prev => ({
+          ...prev,
+          isLoading: false,
+          error: loginError.response?.data?.message || 'Registration succeeded, but login failed. Please try logging in manually.',
+        }));
+        throw loginError;
+      }
     } catch (error: any) {
+      // Registration failed
       setState(prev => ({
         ...prev,
         isLoading: false,
