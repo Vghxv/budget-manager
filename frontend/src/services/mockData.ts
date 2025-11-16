@@ -1,4 +1,4 @@
-import type { User, Category, Transaction, Source, TransactionItem } from '../types';
+import type { User, Category, Transaction, Source } from '../types';
 
 // Developer account for testing
 export const DEVELOPER_ACCOUNT = {
@@ -105,16 +105,6 @@ export const mockTransactions: Transaction[] = [
     description: 'Weekly grocery shopping',
     date: new Date(2024, 9, 23).toISOString(),
     type: 'EXPENSE',
-    items: [
-      { id: 1, categoryId: 1, amount: 12.99, description: 'Milk' },
-      { id: 2, categoryId: 1, amount: 4.50, description: 'Bread' },
-      { id: 3, categoryId: 1, amount: 8.99, description: 'Eggs' },
-      { id: 4, categoryId: 1, amount: 15.99, description: 'Chicken breast' },
-      { id: 5, categoryId: 1, amount: 6.99, description: 'Vegetables' },
-      { id: 6, categoryId: 1, amount: 9.99, description: 'Fruits' },
-      { id: 7, categoryId: 1, amount: 11.99, description: 'Cheese' },
-      { id: 8, categoryId: 1, amount: 14.06, description: 'Other groceries' },
-    ],
   },
   {
     id: 2,
@@ -125,12 +115,6 @@ export const mockTransactions: Transaction[] = [
     description: 'Dinner with friends',
     date: new Date(2024, 9, 22).toISOString(),
     type: 'EXPENSE',
-    items: [
-      { id: 9, categoryId: 2, amount: 18.50, description: 'Main course' },
-      { id: 10, categoryId: 2, amount: 8.00, description: 'Appetizer' },
-      { id: 11, categoryId: 2, amount: 6.50, description: 'Dessert' },
-      { id: 12, categoryId: 2, amount: 12.00, description: 'Drinks' },
-    ],
   },
   {
     id: 3,
@@ -181,12 +165,6 @@ export const mockTransactions: Transaction[] = [
     description: 'Groceries and supplies',
     date: new Date(2024, 9, 17).toISOString(),
     type: 'EXPENSE',
-    items: [
-      { id: 13, categoryId: 1, amount: 19.99, description: 'Rice and pasta' },
-      { id: 14, categoryId: 1, amount: 12.50, description: 'Canned goods' },
-      { id: 15, categoryId: 1, amount: 8.99, description: 'Spices' },
-      { id: 16, categoryId: 1, amount: 20.82, description: 'Cleaning supplies' },
-    ],
   },
   {
     id: 8,
@@ -227,12 +205,6 @@ export const mockTransactions: Transaction[] = [
     description: 'Coffee and lunch',
     date: new Date(2024, 9, 13).toISOString(),
     type: 'EXPENSE',
-    items: [
-      { id: 17, categoryId: 2, amount: 5.50, description: 'Coffee' },
-      { id: 18, categoryId: 2, amount: 12.00, description: 'Sandwich' },
-      { id: 19, categoryId: 2, amount: 4.00, description: 'Soup' },
-      { id: 20, categoryId: 2, amount: 14.00, description: 'Salad' },
-    ],
   },
   {
     id: 12,

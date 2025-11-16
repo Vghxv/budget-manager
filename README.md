@@ -42,15 +42,14 @@ Three-layer architecture:
 
 ### Domain Model
 
-The application manages personal finances with user accounts, spending categories, financial transactions, individual line items within transactions, and money sources for tracking transaction origins.
+The application manages personal finances with user accounts, spending categories, financial transactions, and money sources for tracking transaction origins.
 
 #### Entities
 
 1. **User** - Represents a user account with authentication credentials and profile information
 2. **Category** - Spending/income categories (e.g., "Groceries", "Salary", "Entertainment", "Mixed")
-3. **Transaction** - Financial transactions (expenses or income) that can contain multiple line items and are associated with a money source
-4. **TransactionItem** - Individual items/purchases within a transaction
-5. **Source** - Money sources (e.g., "Bank Debit Card", "Credit Card", "Cash") used to track the origin of transactions
+3. **Transaction** - Financial transactions (expenses or income) associated with a money source
+4. **Source** - Money sources (e.g., "Bank Debit Card", "Credit Card", "Cash") used to track the origin of transactions
 
 #### Entity Relationships
 
@@ -58,16 +57,7 @@ The application manages personal finances with user accounts, spending categorie
 - **User** – **Source**: 1:N
 - **Source** – **Transaction**: 1:N
 - **Category** – **Transaction**: 1:N
-- **Category** – **TransactionItem**: 1:N
-- **Transaction** – **TransactionItem**: 1:N
 - **User** – **Category**: M:N (Users can tag/favorite categories)
-
-#### Category Assignment Logic
-
-- **Single-item transactions**: Inherits category from its TransactionItem
-- **Multi-item transactions with different categories**: Category is set to "Mixed"
-- **Multi-item transactions with same category**: Inherits that category
-- "Mixed" category is system-reserved and cannot be deleted or manually assigned
 
 **Entity-Relationship Diagram:**
 
@@ -81,7 +71,6 @@ The application manages personal finances with user accounts, spending categorie
 - `categories` - Spending categories (id, name, type [EXPENSE/INCOME], color, icon)
 - `transactions` - Financial transactions (id, user_id, category_id, source_id, amount, description, date, type)
 - `sources` - Money sources (id, user_id, name, icon, color, created_at)
-- `transaction_items` - Individual items within transactions (id, transaction_id, category_id, amount, description)
 - `user_favorite_categories` - M:N junction table (user_id, category_id, added_at)
 
 ### Complex Query
@@ -348,7 +337,7 @@ eas build --platform android
 - [x] Three-layer architecture
 - [x] Spring Boot 3.2.0 with Java 17
 - [x] ORM (Hibernate/JPA) with PostgreSQL
-- [x] 5 entities with M:N association (user-category)
+- [x] 4 entities with M:N association (user-category)
 - [x] Complete CRUD operations
 - [x] Complex JPQL query (monthly spending report by source and category)
 - [x] Business layer with transactions

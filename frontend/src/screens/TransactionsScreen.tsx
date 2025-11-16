@@ -15,7 +15,7 @@ import { Picker } from '@react-native-picker/picker';
 import { Button, Card, Input } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { transactionApi, categoryApi, sourceApi } from '../services/api';
-import type { Transaction, Category, Source, TransactionItem } from '../types';
+import type { Transaction, Category, Source } from '../types';
 
 export const TransactionsScreen: React.FC = () => {
   const { user } = useAuth();
@@ -25,12 +25,8 @@ export const TransactionsScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isCreateModalVisible, setCreateModalVisible] = useState(false);
   const [isEditModalVisible, setEditModalVisible] = useState(false);
-  const [isItemModalVisible, setItemModalVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [selectedItemTransaction, setSelectedItemTransaction] = useState<Transaction | null>(null);
-  const [selectedItem, setSelectedItem] = useState<TransactionItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [itemSubmitting, setItemSubmitting] = useState(false);
   const isIOS = Platform.OS === 'ios';
 
   type TransactionFormState = {
@@ -42,12 +38,6 @@ export const TransactionsScreen: React.FC = () => {
     sourceId: string;
   };
 
-  type TransactionItemFormState = {
-    description: string;
-    amount: string;
-    categoryId: string;
-  };
-
   const [formData, setFormData] = useState<TransactionFormState>({
     description: '',
     amount: '',
@@ -55,12 +45,6 @@ export const TransactionsScreen: React.FC = () => {
     type: 'EXPENSE',
     categoryId: '',
     sourceId: '',
-  });
-
-  const [itemFormData, setItemFormData] = useState<TransactionItemFormState>({
-    description: '',
-    amount: '',
-    categoryId: '',
   });
 
   const defaultCategoryId = useMemo(
@@ -154,36 +138,6 @@ export const TransactionsScreen: React.FC = () => {
     setSelectedTransaction(null);
   };
 
-  const openItemEditModal = (transaction: Transaction, item: TransactionItem) => {
-    if (!canManageTransactions) {
-      Alert.alert(
-        'Unavailable',
-        'Please ensure you have at least one category and one source before updating a transaction item.'
-      );
-      return;
-    }
-    setSelectedItemTransaction(transaction);
-    setSelectedItem(item);
-    setItemFormData({
-      description: item.description,
-      amount: item.amount.toString(),
-      categoryId: String(item.categoryId),
-    });
-    setItemModalVisible(true);
-  };
-
-  const closeItemModal = () => {
-    setItemModalVisible(false);
-    setSelectedItemTransaction(null);
-    setSelectedItem(null);
-    setItemFormData({
-      description: '',
-      amount: '',
-      categoryId: '',
-    });
-    setItemSubmitting(false);
-  };
-
   const validateForm = () => {
     if (!formData.description.trim()) {
       Alert.alert('Validation Error', 'Description is required.');
@@ -222,7 +176,6 @@ export const TransactionsScreen: React.FC = () => {
         type: formData.type,
         categoryId: Number(formData.categoryId),
         sourceId: Number(formData.sourceId),
-        items: [],
       });
       setTransactions(prev => [newTransaction, ...prev]);
       closeCreateModal();
@@ -247,7 +200,6 @@ export const TransactionsScreen: React.FC = () => {
         type: formData.type,
         categoryId: Number(formData.categoryId),
         sourceId: Number(formData.sourceId),
-        items: selectedTransaction.items ?? [],
       });
       setTransactions(prev =>
         prev.map(transaction =>
@@ -330,67 +282,6 @@ export const TransactionsScreen: React.FC = () => {
     );
   };
 
-  const openItemCategorySelectorIOS = () => {
-    openCategorySelectorIOS((value) => {
-      setItemFormData(prev => ({ ...prev, categoryId: value }));
-    });
-  };
-
-
-  const validateItemForm = () => {
-    if (!itemFormData.description.trim()) {
-      Alert.alert('Validation Error', 'Item description is required.');
-      return false;
-    }
-    if (!itemFormData.amount.trim() || Number.isNaN(Number(itemFormData.amount))) {
-      Alert.alert('Validation Error', 'Item amount must be a valid number.');
-      return false;
-    }
-    if (!itemFormData.categoryId) {
-      Alert.alert('Validation Error', 'Please select an item category.');
-      return false;
-    }
-    return true;
-  };
-
-  const handleItemUpdate = async () => {
-    if (!selectedItemTransaction || !selectedItem) return;
-    if (!validateItemForm()) return;
-
-    try {
-      setItemSubmitting(true);
-      const updatedItems = (selectedItemTransaction.items ?? []).map(item =>
-        item.id === selectedItem.id
-          ? {
-              ...item,
-              description: itemFormData.description.trim(),
-              amount: Number(itemFormData.amount),
-              categoryId: Number(itemFormData.categoryId),
-            }
-          : item
-      );
-
-      const updatedTransaction = await transactionApi.update(selectedItemTransaction.id, {
-        items: updatedItems,
-      });
-
-      setTransactions(prev =>
-        prev.map(transaction =>
-          transaction.id === updatedTransaction.id ? updatedTransaction : transaction
-        )
-      );
-      setSelectedItemTransaction(updatedTransaction);
-      if (selectedTransaction?.id === updatedTransaction.id) {
-        setSelectedTransaction(updatedTransaction);
-      }
-      closeItemModal();
-    } catch (error) {
-      console.error('Error updating transaction item:', error);
-      Alert.alert('Error', 'Failed to update transaction item');
-    } finally {
-      setItemSubmitting(false);
-    }
-  };
 
   const renderFormModal = (
     title: string,
@@ -565,94 +456,6 @@ export const TransactionsScreen: React.FC = () => {
     </Modal>
   );
 
-  const renderItemFormModal = () => (
-    <Modal
-      visible={isItemModalVisible}
-      transparent
-      animationType="slide"
-      onRequestClose={closeItemModal}
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>Update Item</Text>
-          <ScrollView style={styles.modalContent} contentContainerStyle={styles.modalContentContainer}>
-            <Input
-              label="Description"
-              value={itemFormData.description}
-              onChangeText={(text) => setItemFormData(prev => ({ ...prev, description: text }))}
-              placeholder="Enter item description"
-            />
-            <Input
-              label="Amount"
-              value={itemFormData.amount}
-              onChangeText={(text) => setItemFormData(prev => ({ ...prev, amount: text }))}
-              placeholder="Enter amount"
-              keyboardType="numeric"
-            />
-            <View style={styles.pickerGroup}>
-              <Text style={styles.pickerLabel}>Category</Text>
-              {isIOS ? (
-                <TouchableOpacity
-                  style={styles.iosPickerField}
-                  onPress={openItemCategorySelectorIOS}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.iosPickerValue,
-                      !itemFormData.categoryId && styles.iosPickerPlaceholder,
-                    ]}
-                  >
-                    {itemFormData.categoryId
-                      ? getCategoryLabel(itemFormData.categoryId)
-                      : categories.length === 0
-                        ? 'No categories available'
-                        : 'Select category'}
-                  </Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.pickerWrapper}>
-                  <Picker
-                    selectedValue={itemFormData.categoryId}
-                    onValueChange={(value) =>
-                      setItemFormData(prev => ({ ...prev, categoryId: String(value) }))
-                    }
-                    style={styles.picker}
-                  >
-                    {categories.length === 0 ? (
-                      <Picker.Item label="No categories available" value="" enabled={false} />
-                    ) : (
-                      categories.map(category => (
-                        <Picker.Item key={category.id} label={category.name} value={String(category.id)} />
-                      ))
-                    )}
-                  </Picker>
-                </View>
-              )}
-            </View>
-          </ScrollView>
-          <View style={styles.modalButtons}>
-            <View style={styles.modalButton}>
-              <Button
-                title="Cancel"
-                onPress={closeItemModal}
-                variant="secondary"
-                disabled={itemSubmitting}
-              />
-            </View>
-            <View style={styles.modalButton}>
-              <Button
-                title="Save"
-                onPress={handleItemUpdate}
-                loading={itemSubmitting}
-                disabled={itemSubmitting}
-              />
-            </View>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
 
   const handleDelete = async (id: number) => {
     Alert.alert(
@@ -742,32 +545,6 @@ export const TransactionsScreen: React.FC = () => {
                     {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
                   </Text>
                 </TouchableOpacity>
-                {transaction.items && transaction.items.length > 0 && (
-                  <View style={styles.itemsContainer}>
-                    <Text style={styles.itemsTitle}>Items:</Text>
-                    {transaction.items.map((item) => {
-                      const itemCategory = categories.find(c => c.id === item.categoryId);
-                      return (
-                        <TouchableOpacity
-                          key={item.id}
-                          style={styles.itemRow}
-                          onPress={() => openItemEditModal(transaction, item)}
-                          activeOpacity={0.7}
-                        >
-                          <View style={styles.itemInfo}>
-                            <Text style={styles.itemDescription}>{item.description}</Text>
-                            {itemCategory && (
-                              <Text style={styles.itemCategory}>{itemCategory.name}</Text>
-                            )}
-                          </View>
-                          <Text style={styles.itemAmount}>
-                            ${item.amount.toFixed(2)}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
                 <Button
                   title="Delete"
                   onPress={() => handleDelete(transaction.id)}
@@ -780,7 +557,6 @@ export const TransactionsScreen: React.FC = () => {
       </ScrollView>
       {renderFormModal('Add Transaction', isCreateModalVisible, closeCreateModal, handleCreate)}
       {renderFormModal('Update Transaction', isEditModalVisible, closeEditModal, handleUpdate)}
-      {renderItemFormModal()}
     </View>
   );
 };
@@ -872,47 +648,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#166534',
     fontWeight: '500',
-  },
-  itemsContainer: {
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
-  },
-  itemsTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 12,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: '#f9fafb',
-    borderRadius: 6,
-    marginBottom: 6,
-  },
-  itemInfo: {
-    flex: 1,
-  },
-  itemDescription: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1f2937',
-    marginBottom: 2,
-  },
-  itemCategory: {
-    fontSize: 12,
-    color: '#6b7280',
-  },
-  itemAmount: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#374151',
-    marginLeft: 12,
   },
   helperContainer: {
     backgroundColor: '#dbeafe',

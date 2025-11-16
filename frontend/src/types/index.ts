@@ -13,13 +13,6 @@ export interface Category {
   icon: string;
 }
 
-export interface TransactionItem {
-  id: number;
-  categoryId: number;
-  amount: number;
-  description: string;
-}
-
 export interface Source {
   id: number;
   userId: number;
@@ -38,7 +31,6 @@ export interface Transaction {
   description: string;
   date: string;
   type: 'EXPENSE' | 'INCOME';
-  items?: TransactionItem[];
 }
 
 export interface LoginCredentials {
