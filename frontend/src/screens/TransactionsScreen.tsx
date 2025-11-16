@@ -517,39 +517,44 @@ export const TransactionsScreen: React.FC = () => {
           transactions.map((transaction) => {
             const category = categories.find(c => c.id === transaction.categoryId);
             const source = sources.find(s => s.id === transaction.sourceId);
+            const isWeb = Platform.OS === 'web';
             return (
               <Card key={transaction.id}>
-                <TouchableOpacity
-                  style={styles.transactionHeader}
-                  onPress={() => openEditModal(transaction)}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.transactionInfo}>
-                    <Text style={styles.transactionDescription}>
-                      {transaction.description}
-                    </Text>
-                    <Text style={styles.transactionMeta}>
-                      {category?.name || 'Unknown'} • {new Date(transaction.date).toLocaleDateString()}
-                    </Text>
-                    <View style={styles.sourceBadge}>
-                      <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
-                      <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
-                    </View>
-                  </View>
-                  <Text
-                    style={[
-                      styles.transactionAmount,
-                      transaction.type === 'INCOME' ? styles.incomeText : styles.expenseText,
-                    ]}
+                <View style={isWeb ? styles.transactionRow : styles.transactionColumn}>
+                  <TouchableOpacity
+                    style={[styles.transactionHeader, isWeb && styles.transactionHeaderWeb]}
+                    onPress={() => openEditModal(transaction)}
+                    activeOpacity={0.7}
                   >
-                    {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
-                  </Text>
-                </TouchableOpacity>
-                <Button
-                  title="Delete"
-                  onPress={() => handleDelete(transaction.id)}
-                  variant="danger"
-                />
+                    <View style={styles.transactionInfo}>
+                      <Text style={styles.transactionDescription}>
+                        {transaction.description}
+                      </Text>
+                      <Text style={styles.transactionMeta}>
+                        {category?.name || 'Unknown'} • {new Date(transaction.date).toLocaleDateString()}
+                      </Text>
+                      <View style={styles.sourceBadge}>
+                        <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
+                        <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
+                      </View>
+                    </View>
+                    <Text
+                      style={[
+                        styles.transactionAmount,
+                        transaction.type === 'INCOME' ? styles.incomeText : styles.expenseText,
+                      ]}
+                    >
+                      {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
+                    </Text>
+                  </TouchableOpacity>
+                  <View style={isWeb ? styles.deleteButtonWeb : styles.deleteButtonMobile}>
+                    <Button
+                      title="Delete"
+                      onPress={() => handleDelete(transaction.id)}
+                      variant="danger"
+                    />
+                  </View>
+                </View>
               </Card>
             );
           })
@@ -585,14 +590,32 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
   },
+  transactionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  transactionColumn: {
+    flexDirection: 'column',
+  },
   transactionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
   },
+  transactionHeaderWeb: {
+    flex: 1,
+    marginBottom: 0,
+    marginRight: 16,
+  },
   transactionInfo: {
     flex: 1,
+  },
+  deleteButtonWeb: {
+    alignSelf: 'center',
+  },
+  deleteButtonMobile: {
+    // No additional styling needed - spacing comes from transactionHeader marginBottom
   },
   transactionDescription: {
     fontSize: 18,
