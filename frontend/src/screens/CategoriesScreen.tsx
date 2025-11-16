@@ -12,12 +12,16 @@ import {
   ActionSheetIOS,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
+import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Input, ColorPicker } from '../components';
-import { categoryApi } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { categoryApi, favoriteApi } from '../services/api';
 import type { Category } from '../types';
 
 export const CategoriesScreen: React.FC = () => {
+  const { user } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [favoriteCategories, setFavoriteCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateModalVisible, setCreateModalVisible] = useState(false);
   const [isEditModalVisible, setEditModalVisible] = useState(false);
@@ -41,7 +45,8 @@ export const CategoriesScreen: React.FC = () => {
 
   useEffect(() => {
     loadCategories();
-  }, []);
+    loadFavorites();
+  }, [user]);
 
   const loadCategories = async () => {
     try {
@@ -53,6 +58,36 @@ export const CategoriesScreen: React.FC = () => {
       Alert.alert('Error', 'Failed to load categories');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadFavorites = async () => {
+    if (!user) return;
+    try {
+      const favorites = await favoriteApi.getAll(user.id);
+      setFavoriteCategories(favorites);
+    } catch (error) {
+      console.error('Error loading favorites:', error);
+    }
+  };
+
+  const isFavorite = (categoryId: number) => {
+    return favoriteCategories.some(c => c.id === categoryId);
+  };
+
+  const toggleFavorite = async (category: Category) => {
+    if (!user) return;
+    
+    try {
+      if (isFavorite(category.id)) {
+        await favoriteApi.remove(user.id, category.id);
+      } else {
+        await favoriteApi.add(user.id, category.id);
+      }
+      await loadFavorites();
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+      Alert.alert('Error', 'Failed to update favorite');
     }
   };
 
@@ -323,7 +358,24 @@ export const CategoriesScreen: React.FC = () => {
                     <View style={styles.categoryRow}>
                       <View style={[styles.colorIndicator, { backgroundColor: category.color }]} />
                       <View style={styles.categoryDetails}>
-                        <Text style={styles.categoryName}>{category.name}</Text>
+                        <View style={styles.categoryNameRow}>
+                          <Text style={styles.categoryName}>{category.name}</Text>
+                          {user && (
+                            <TouchableOpacity
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                toggleFavorite(category);
+                              }}
+                              style={styles.favoriteButton}
+                            >
+                              <Ionicons
+                                name={isFavorite(category.id) ? 'star' : 'star-outline'}
+                                size={20}
+                                color={isFavorite(category.id) ? '#fbbf24' : '#9ca3af'}
+                              />
+                            </TouchableOpacity>
+                          )}
+                        </View>
                         <Text style={styles.categoryIcon}>{category.icon}</Text>
                       </View>
                     </View>
@@ -359,7 +411,24 @@ export const CategoriesScreen: React.FC = () => {
                     <View style={styles.categoryRow}>
                       <View style={[styles.colorIndicator, { backgroundColor: category.color }]} />
                       <View style={styles.categoryDetails}>
-                        <Text style={styles.categoryName}>{category.name}</Text>
+                        <View style={styles.categoryNameRow}>
+                          <Text style={styles.categoryName}>{category.name}</Text>
+                          {user && (
+                            <TouchableOpacity
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                toggleFavorite(category);
+                              }}
+                              style={styles.favoriteButton}
+                            >
+                              <Ionicons
+                                name={isFavorite(category.id) ? 'star' : 'star-outline'}
+                                size={20}
+                                color={isFavorite(category.id) ? '#fbbf24' : '#9ca3af'}
+                              />
+                            </TouchableOpacity>
+                          )}
+                        </View>
                         <Text style={styles.categoryIcon}>{category.icon}</Text>
                       </View>
                     </View>
@@ -448,6 +517,11 @@ const styles = StyleSheet.create({
   categoryDetails: {
     flex: 1,
   },
+  categoryNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   colorIndicator: {
     width: 40,
     height: 40,
@@ -458,6 +532,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: '#1f2937',
+    flex: 1,
+  },
+  favoriteButton: {
+    padding: 4,
+    marginLeft: 8,
   },
   categoryIcon: {
     fontSize: 16,

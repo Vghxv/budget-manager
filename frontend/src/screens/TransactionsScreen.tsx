@@ -14,13 +14,14 @@ import {
 import { Picker } from '@react-native-picker/picker';
 import { Button, Card, Input } from '../components';
 import { useAuth } from '../context/AuthContext';
-import { transactionApi, categoryApi, sourceApi } from '../services/api';
+import { transactionApi, categoryApi, sourceApi, favoriteApi } from '../services/api';
 import type { Transaction, Category, Source } from '../types';
 
 export const TransactionsScreen: React.FC = () => {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [favoriteCategories, setFavoriteCategories] = useState<Category[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateModalVisible, setCreateModalVisible] = useState(false);
@@ -68,15 +69,17 @@ export const TransactionsScreen: React.FC = () => {
     
     try {
       setLoading(true);
-      const [transactionsData, categoriesData, sourcesData] = await Promise.all([
+      const [transactionsData, categoriesData, sourcesData, favoritesData] = await Promise.all([
         transactionApi.getAll(user.id),
         categoryApi.getAll(),
         sourceApi.getAll(user.id),
+        favoriteApi.getAll(user.id),
       ]);
       
       setTransactions(transactionsData);
       setCategories(categoriesData);
       setSources(sourcesData);
+      setFavoriteCategories(favoritesData);
     } catch (error) {
       console.error('Error loading transactions:', error);
       Alert.alert('Error', 'Failed to load transactions');
@@ -508,6 +511,28 @@ export const TransactionsScreen: React.FC = () => {
             </Text>
           </View>
         )}
+        {favoriteCategories.length > 0 && (
+          <Card>
+            <Text style={styles.favoritesTitle}>⭐ Favorite Categories</Text>
+            <View style={styles.favoritesContainer}>
+              {favoriteCategories.map((category) => (
+                <TouchableOpacity
+                  key={category.id}
+                  style={[styles.favoriteChip, { borderColor: category.color }]}
+                  onPress={() => {
+                    setFormData(prev => ({ ...prev, categoryId: String(category.id) }));
+                    if (!isCreateModalVisible) {
+                      openCreateModal();
+                    }
+                  }}
+                >
+                  <Text style={styles.favoriteIcon}>{category.icon}</Text>
+                  <Text style={styles.favoriteName}>{category.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Card>
+        )}
         {transactions.length === 0 ? (
           <Card>
             <Text style={styles.emptyText}>No transactions yet</Text>
@@ -681,6 +706,36 @@ const styles = StyleSheet.create({
   helperText: {
     color: '#1d4ed8',
     fontSize: 14,
+  },
+  favoritesTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 12,
+  },
+  favoritesContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  favoriteChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 2,
+    backgroundColor: '#ffffff',
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  favoriteIcon: {
+    fontSize: 16,
+    marginRight: 6,
+  },
+  favoriteName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
   },
   modalOverlay: {
     flex: 1,

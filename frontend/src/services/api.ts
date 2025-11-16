@@ -6,6 +6,7 @@ import {
   mockTransactions,
   mockSources,
   mockUsers,
+  mockFavoriteCategories,
   generateMockToken,
 } from './mockData';
 
@@ -304,6 +305,226 @@ export const sourceApi = {
       return;
     }
     await api.delete(`/sources/${id}`);
+  },
+};
+
+// Favorite Categories endpoints
+export const favoriteApi = {
+  getAll: async (userId: number) => {
+    if (useMockData) {
+      await mockDelay();
+      const favoriteIds = mockFavoriteCategories[userId] || [];
+      return mockCategories.filter(c => favoriteIds.includes(c.id));
+    }
+    const response = await api.get<Category[]>(`/users/${userId}/favorites`);
+    return response.data;
+  },
+  
+  add: async (userId: number, categoryId: number) => {
+    if (useMockData) {
+      await mockDelay();
+      if (!mockFavoriteCategories[userId]) {
+        mockFavoriteCategories[userId] = [];
+      }
+      if (!mockFavoriteCategories[userId].includes(categoryId)) {
+        mockFavoriteCategories[userId].push(categoryId);
+      }
+      const category = mockCategories.find(c => c.id === categoryId);
+      if (!category) {
+        throw new Error('Category not found');
+      }
+      return category;
+    }
+    const response = await api.post<Category>(`/users/${userId}/favorites/${categoryId}`);
+    return response.data;
+  },
+  
+  remove: async (userId: number, categoryId: number) => {
+    if (useMockData) {
+      await mockDelay();
+      if (mockFavoriteCategories[userId]) {
+        mockFavoriteCategories[userId] = mockFavoriteCategories[userId].filter(
+          id => id !== categoryId
+        );
+      }
+      return;
+    }
+    await api.delete(`/users/${userId}/favorites/${categoryId}`);
+  },
+};
+
+// Reports endpoints
+export interface MonthlySpendingReport {
+  categoryName: string;
+  sourceName: string;
+  totalAmount: number;
+  transactionCount: number;
+}
+
+export interface SpendingBySource {
+  sourceId: number;
+  sourceName: string;
+  totalAmount: number;
+  transactionCount: number;
+}
+
+export interface SpendingTrend {
+  month: string;
+  totalAmount: number;
+  sourceBreakdown: Array<{
+    sourceId: number;
+    sourceName: string;
+    amount: number;
+  }>;
+}
+
+export const reportsApi = {
+  getMonthlySpending: async (userId: number, month: string) => {
+    if (useMockData) {
+      await mockDelay();
+      const [year, monthNum] = month.split('-').map(Number);
+      const startDate = new Date(year, monthNum - 1, 1);
+      const endDate = new Date(year, monthNum, 0, 23, 59, 59, 999);
+      
+      const monthTransactions = mockTransactions.filter(t => {
+        if (t.userId !== userId || t.type !== 'EXPENSE') return false;
+        const tDate = new Date(t.date);
+        // Compare dates at midnight to avoid timezone issues
+        const tDateOnly = new Date(tDate.getFullYear(), tDate.getMonth(), tDate.getDate());
+        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+        return tDateOnly >= startDateOnly && tDateOnly <= endDateOnly;
+      });
+      
+      const report: Record<string, MonthlySpendingReport> = {};
+      
+      monthTransactions.forEach(t => {
+        const category = mockCategories.find(c => c.id === t.categoryId);
+        const source = mockSources.find(s => s.id === t.sourceId);
+        const key = `${category?.name || 'Unknown'}_${source?.name || 'Unknown'}`;
+        
+        if (!report[key]) {
+          report[key] = {
+            categoryName: category?.name || 'Unknown',
+            sourceName: source?.name || 'Unknown',
+            totalAmount: 0,
+            transactionCount: 0,
+          };
+        }
+        
+        report[key].totalAmount += t.amount;
+        report[key].transactionCount += 1;
+      });
+      
+      return Object.values(report).sort((a, b) => b.totalAmount - a.totalAmount);
+    }
+    const response = await api.get<MonthlySpendingReport[]>(
+      `/reports/monthly-spending`,
+      { params: { userId, month } }
+    );
+    return response.data;
+  },
+  
+  getSpendingBySource: async (userId: number, month: string) => {
+    if (useMockData) {
+      await mockDelay();
+      const [year, monthNum] = month.split('-').map(Number);
+      const startDate = new Date(year, monthNum - 1, 1);
+      const endDate = new Date(year, monthNum, 0, 23, 59, 59, 999);
+      
+      const monthTransactions = mockTransactions.filter(t => {
+        if (t.userId !== userId || t.type !== 'EXPENSE') return false;
+        const tDate = new Date(t.date);
+        // Compare dates at midnight to avoid timezone issues
+        const tDateOnly = new Date(tDate.getFullYear(), tDate.getMonth(), tDate.getDate());
+        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+        return tDateOnly >= startDateOnly && tDateOnly <= endDateOnly;
+      });
+      
+      const spending: Record<number, SpendingBySource> = {};
+      
+      monthTransactions.forEach(t => {
+        const source = mockSources.find(s => s.id === t.sourceId);
+        if (!source) return;
+        
+        if (!spending[source.id]) {
+          spending[source.id] = {
+            sourceId: source.id,
+            sourceName: source.name,
+            totalAmount: 0,
+            transactionCount: 0,
+          };
+        }
+        
+        spending[source.id].totalAmount += t.amount;
+        spending[source.id].transactionCount += 1;
+      });
+      
+      return Object.values(spending).sort((a, b) => b.totalAmount - a.totalAmount);
+    }
+    const response = await api.get<SpendingBySource[]>(
+      `/reports/spending-by-source`,
+      { params: { userId, month } }
+    );
+    return response.data;
+  },
+  
+  getSpendingTrends: async (userId: number, months: number = 6) => {
+    if (useMockData) {
+      await mockDelay();
+      const trends: SpendingTrend[] = [];
+      const now = new Date();
+      
+      for (let i = months - 1; i >= 0; i--) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const monthStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        const startDate = new Date(date.getFullYear(), date.getMonth(), 1);
+        const endDate = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+        
+        const monthTransactions = mockTransactions.filter(t => {
+          if (t.userId !== userId || t.type !== 'EXPENSE') return false;
+          const tDate = new Date(t.date);
+          // Compare dates at midnight to avoid timezone issues
+          const tDateOnly = new Date(tDate.getFullYear(), tDate.getMonth(), tDate.getDate());
+          const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+          const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+          return tDateOnly >= startDateOnly && tDateOnly <= endDateOnly;
+        });
+        
+        const sourceBreakdown: Record<number, { sourceId: number; sourceName: string; amount: number }> = {};
+        let totalAmount = 0;
+        
+        monthTransactions.forEach(t => {
+          const source = mockSources.find(s => s.id === t.sourceId);
+          if (!source) return;
+          
+          if (!sourceBreakdown[source.id]) {
+            sourceBreakdown[source.id] = {
+              sourceId: source.id,
+              sourceName: source.name,
+              amount: 0,
+            };
+          }
+          
+          sourceBreakdown[source.id].amount += t.amount;
+          totalAmount += t.amount;
+        });
+        
+        trends.push({
+          month: monthStr,
+          totalAmount,
+          sourceBreakdown: Object.values(sourceBreakdown),
+        });
+      }
+      
+      return trends;
+    }
+    const response = await api.get<SpendingTrend[]>(
+      `/statistics/spending-trends`,
+      { params: { userId, months } }
+    );
+    return response.data;
   },
 };
 

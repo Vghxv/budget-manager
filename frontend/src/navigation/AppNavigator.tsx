@@ -10,6 +10,8 @@ import {
   TransactionsScreen,
   CategoriesScreen,
   SourcesScreen,
+  ReportsScreen,
+  ProfileScreen,
 } from '../screens';
 
 const Stack = createNativeStackNavigator();
@@ -31,6 +33,10 @@ const MainTabs = () => {
             iconName = focused ? 'pricetag' : 'pricetag-outline';
           } else if (route.name === 'Sources') {
             iconName = focused ? 'card' : 'card-outline';
+          } else if (route.name === 'Reports') {
+            iconName = focused ? 'stats-chart' : 'stats-chart-outline';
+          } else if (route.name === 'Profile') {
+            iconName = focused ? 'person' : 'person-outline';
           }
 
           return <Ionicons name={iconName} size={size} color={color} />;
@@ -43,6 +49,8 @@ const MainTabs = () => {
       <Tab.Screen name="Transactions" component={TransactionsScreen} />
       <Tab.Screen name="Categories" component={CategoriesScreen} />
       <Tab.Screen name="Sources" component={SourcesScreen} />
+      <Tab.Screen name="Reports" component={ReportsScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
 };
