@@ -133,10 +133,15 @@ export const DashboardScreen: React.FC = () => {
             const transactionTags = tags.filter(t => transaction.tagIds.includes(t.id));
             return (
               <View key={transaction.id} style={styles.transactionItem}>
-                <View>
-                  <Text style={styles.transactionDescription}>
-                    {transaction.description}
+                <View style={styles.transactionContent}>
+                  <Text style={styles.transactionTitle}>
+                    {transaction.title}
                   </Text>
+                  {transaction.description && (
+                    <Text style={styles.transactionDescription} numberOfLines={1}>
+                      {transaction.description}
+                    </Text>
+                  )}
                   {transactionTags.length > 0 && (
                     <View style={styles.transactionTagsContainer}>
                       {transactionTags.map(tag => (
@@ -284,10 +289,20 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
   },
-  transactionDescription: {
+  transactionContent: {
+    flex: 1,
+    marginRight: 8,
+  },
+  transactionTitle: {
     fontSize: 16,
     fontWeight: '500',
     color: '#1f2937',
+    marginBottom: 2,
+  },
+  transactionDescription: {
+    fontSize: 12,
+    color: '#6b7280',
+    marginTop: 2,
   },
   transactionTagsContainer: {
     flexDirection: 'row',

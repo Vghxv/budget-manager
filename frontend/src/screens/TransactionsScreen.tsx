@@ -31,6 +31,7 @@ export const TransactionsScreen: React.FC = () => {
   const isIOS = Platform.OS === 'ios';
 
   type TransactionFormState = {
+    title: string;
     description: string;
     amount: string;
     date: string;
@@ -40,6 +41,7 @@ export const TransactionsScreen: React.FC = () => {
   };
 
   const [formData, setFormData] = useState<TransactionFormState>({
+    title: '',
     description: '',
     amount: '',
     date: new Date().toISOString().split('T')[0],
@@ -85,6 +87,7 @@ export const TransactionsScreen: React.FC = () => {
 
   const resetForm = (overrides?: Partial<TransactionFormState>) => {
     setFormData({
+      title: '',
       description: '',
       amount: '',
       date: new Date().toISOString().split('T')[0],
@@ -121,7 +124,8 @@ export const TransactionsScreen: React.FC = () => {
     }
     setSelectedTransaction(transaction);
     resetForm({
-      description: transaction.description,
+      title: transaction.title,
+      description: transaction.description || '',
       amount: transaction.amount.toString(),
       date: transaction.date ? transaction.date.substring(0, 10) : new Date().toISOString().split('T')[0],
       type: transaction.type,
@@ -137,8 +141,8 @@ export const TransactionsScreen: React.FC = () => {
   };
 
   const validateForm = () => {
-    if (!formData.description.trim()) {
-      Alert.alert('Validation Error', 'Description is required.');
+    if (!formData.title.trim()) {
+      Alert.alert('Validation Error', 'Title is required.');
       return false;
     }
     if (!formData.amount.trim() || Number.isNaN(Number(formData.amount))) {
@@ -168,6 +172,7 @@ export const TransactionsScreen: React.FC = () => {
       setSubmitting(true);
       const newTransaction = await transactionApi.create({
         userId: user.id,
+        title: formData.title.trim(),
         description: formData.description.trim(),
         amount: Number(formData.amount),
         date: formData.date,
@@ -192,6 +197,7 @@ export const TransactionsScreen: React.FC = () => {
     try {
       setSubmitting(true);
       const updatedTransaction = await transactionApi.update(selectedTransaction.id, {
+        title: formData.title.trim(),
         description: formData.description.trim(),
         amount: Number(formData.amount),
         date: formData.date,
@@ -290,10 +296,16 @@ export const TransactionsScreen: React.FC = () => {
           <Text style={styles.modalTitle}>{title}</Text>
           <ScrollView style={styles.modalContent} contentContainerStyle={styles.modalContentContainer}>
             <Input
+              label="Title"
+              value={formData.title}
+              onChangeText={(text) => setFormData(prev => ({ ...prev, title: text }))}
+              placeholder="Enter transaction title"
+            />
+            <Input
               label="Description"
               value={formData.description}
               onChangeText={(text) => setFormData(prev => ({ ...prev, description: text }))}
-              placeholder="Enter transaction description"
+              placeholder="Enter transaction description (optional)"
             />
             <Input
               label="Amount"
@@ -561,9 +573,14 @@ export const TransactionsScreen: React.FC = () => {
                     activeOpacity={0.7}
                   >
                     <View style={styles.transactionInfo}>
-                      <Text style={styles.transactionDescription}>
-                        {transaction.description}
+                      <Text style={styles.transactionTitle}>
+                        {transaction.title}
                       </Text>
+                      {transaction.description && (
+                        <Text style={styles.transactionDescription} numberOfLines={2}>
+                          {transaction.description}
+                        </Text>
+                      )}
                       <Text style={styles.transactionMeta}>
                         {new Date(transaction.date).toLocaleDateString()}
                       </Text>
@@ -657,6 +674,8 @@ const styles = StyleSheet.create({
   },
   transactionInfo: {
     flex: 1,
+    minWidth: 0,
+    marginRight: Platform.OS === 'web' ? 0 : 8,
   },
   deleteButtonWeb: {
     alignSelf: 'center',
@@ -664,20 +683,27 @@ const styles = StyleSheet.create({
   deleteButtonMobile: {
     // No additional styling needed - spacing comes from transactionHeader marginBottom
   },
-  transactionDescription: {
-    fontSize: 18,
+  transactionTitle: {
+    fontSize: Platform.OS === 'web' ? 18 : 16,
     fontWeight: '600',
     color: '#1f2937',
     marginBottom: 4,
+  },
+  transactionDescription: {
+    fontSize: Platform.OS === 'web' ? 14 : 12,
+    color: '#6b7280',
+    marginBottom: 4,
+    marginTop: 2,
   },
   transactionMeta: {
     fontSize: 14,
     color: '#6b7280',
   },
   transactionAmount: {
-    fontSize: 20,
+    fontSize: Platform.OS === 'web' ? 20 : 18,
     fontWeight: 'bold',
-    marginLeft: 16,
+    marginLeft: Platform.OS === 'web' ? 16 : 8,
+    flexShrink: 0,
   },
   incomeText: {
     color: '#10b981',
@@ -893,3 +919,4 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
+

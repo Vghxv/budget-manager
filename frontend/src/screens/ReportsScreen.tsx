@@ -141,7 +141,7 @@ export const ReportsScreen: React.FC = () => {
 
         <Card>
           <Text style={styles.cardTitle}>
-            Monthly Spending by Tag & Source ({formatMonth(selectedMonth)})
+            Monthly Spending by Tag ({formatMonth(selectedMonth)})
           </Text>
           {monthlySpending.length === 0 ? (
             <Text style={styles.emptyText}>No spending data for this month</Text>
@@ -149,10 +149,10 @@ export const ReportsScreen: React.FC = () => {
             monthlySpending.map((report, index) => (
               <View key={index} style={styles.reportItem}>
                 <View style={styles.reportItemContent}>
-                  <Text style={styles.reportCategory}>
+                  <Text style={styles.reportCategory} numberOfLines={2}>
                     {report.tagNames.join(', ')}
                   </Text>
-                  <Text style={styles.reportSource}>{report.sourceName}</Text>
+                  <Text style={styles.reportSource} numberOfLines={1}>{report.sourceName}</Text>
                   <Text style={styles.reportCount}>
                     {report.transactionCount} transaction{report.transactionCount !== 1 ? 's' : ''}
                   </Text>
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   cardTitle: {
-    fontSize: 18,
+    fontSize: Platform.OS === 'web' ? 18 : 16,
     fontWeight: '600',
     marginBottom: 16,
     color: '#1f2937',
@@ -282,59 +282,66 @@ const styles = StyleSheet.create({
   reportItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
   },
   reportItemContent: {
     flex: 1,
+    marginRight: 8,
+    minWidth: 0,
   },
   reportCategory: {
-    fontSize: 16,
+    fontSize: Platform.OS === 'web' ? 16 : 14,
     fontWeight: '600',
     color: '#1f2937',
     marginBottom: 4,
+    flexWrap: 'wrap',
   },
   reportSource: {
-    fontSize: 14,
+    fontSize: Platform.OS === 'web' ? 14 : 12,
     color: '#6b7280',
     marginBottom: 2,
   },
   reportCount: {
-    fontSize: 12,
+    fontSize: Platform.OS === 'web' ? 12 : 11,
     color: '#9ca3af',
   },
   reportAmount: {
-    fontSize: 18,
+    fontSize: Platform.OS === 'web' ? 18 : 16,
     fontWeight: 'bold',
     color: '#ef4444',
+    flexShrink: 0,
   },
   sourceReportItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
   },
   sourceReportContent: {
     flex: 1,
+    marginRight: 8,
+    minWidth: 0,
   },
   sourceReportName: {
-    fontSize: 16,
+    fontSize: Platform.OS === 'web' ? 16 : 14,
     fontWeight: '600',
     color: '#1f2937',
     marginBottom: 4,
   },
   sourceReportCount: {
-    fontSize: 12,
+    fontSize: Platform.OS === 'web' ? 12 : 11,
     color: '#9ca3af',
   },
   sourceReportAmount: {
-    fontSize: 18,
+    fontSize: Platform.OS === 'web' ? 18 : 16,
     fontWeight: 'bold',
     color: '#ef4444',
+    flexShrink: 0,
   },
   trendItem: {
     marginBottom: 16,
@@ -349,14 +356,17 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   trendMonth: {
-    fontSize: 16,
+    fontSize: Platform.OS === 'web' ? 16 : 14,
     fontWeight: '600',
     color: '#1f2937',
+    flex: 1,
+    marginRight: 8,
   },
   trendTotal: {
-    fontSize: 18,
+    fontSize: Platform.OS === 'web' ? 18 : 16,
     fontWeight: 'bold',
     color: '#ef4444',
+    flexShrink: 0,
   },
   trendBreakdown: {
     marginTop: 8,
@@ -369,13 +379,16 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   trendSourceName: {
-    fontSize: 14,
+    fontSize: Platform.OS === 'web' ? 14 : 12,
     color: '#6b7280',
+    flex: 1,
+    marginRight: 8,
   },
   trendSourceAmount: {
-    fontSize: 14,
+    fontSize: Platform.OS === 'web' ? 14 : 12,
     fontWeight: '600',
     color: '#6b7280',
+    flexShrink: 0,
   },
   emptyText: {
     textAlign: 'center',

@@ -39,6 +39,7 @@ export interface Transaction {
   tagIds: number[];
   sourceId: number;
   amount: number;
+  title: string;
   description: string;
   date: string;
   type: 'EXPENSE' | 'INCOME';
