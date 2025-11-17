@@ -598,10 +598,11 @@ const styles = StyleSheet.create({
     borderColor: '#d1d5db',
     borderRadius: 8,
     overflow: 'hidden',
+    minHeight: 56,
   },
   picker: {
     width: '100%',
-    height: 48,
+    height: Platform.OS === 'android' ? 56 : 48,
   },
   iosPickerField: {
     borderWidth: 1,

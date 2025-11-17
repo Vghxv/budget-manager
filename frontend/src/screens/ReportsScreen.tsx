@@ -7,6 +7,8 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  TouchableOpacity,
+  ActionSheetIOS,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { Card } from '../components';
@@ -16,6 +18,7 @@ import { reportsApi, type MonthlySpendingReport, type SpendingBySource, type Spe
 export const ReportsScreen: React.FC = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  const isIOS = Platform.OS === 'ios';
   const [selectedMonth, setSelectedMonth] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -73,6 +76,24 @@ export const ReportsScreen: React.FC = () => {
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
   };
 
+  const openMonthSelectorIOS = () => {
+    const monthOptions = generateMonthOptions();
+    const monthLabels = monthOptions.map(month => formatMonth(month));
+    
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: 'Select Month',
+        options: [...monthLabels, 'Cancel'],
+        cancelButtonIndex: monthLabels.length,
+      },
+      (selectedIndex) => {
+        if (selectedIndex >= 0 && selectedIndex < monthOptions.length) {
+          setSelectedMonth(monthOptions[selectedIndex]);
+        }
+      }
+    );
+  };
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -91,21 +112,31 @@ export const ReportsScreen: React.FC = () => {
       <View style={styles.content}>
         <Card>
           <Text style={styles.cardTitle}>Select Month</Text>
-          <View style={styles.pickerWrapper}>
-            <Picker
-              selectedValue={selectedMonth}
-              onValueChange={(value) => setSelectedMonth(value)}
-              style={styles.picker}
+          {isIOS ? (
+            <TouchableOpacity
+              style={styles.iosPickerField}
+              onPress={openMonthSelectorIOS}
+              activeOpacity={0.7}
             >
-              {generateMonthOptions().map(month => (
-                <Picker.Item
-                  key={month}
-                  label={formatMonth(month)}
-                  value={month}
-                />
-              ))}
-            </Picker>
-          </View>
+              <Text style={styles.iosPickerValue}>{formatMonth(selectedMonth)}</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.pickerWrapper}>
+              <Picker
+                selectedValue={selectedMonth}
+                onValueChange={(value) => setSelectedMonth(value)}
+                style={styles.picker}
+              >
+                {generateMonthOptions().map(month => (
+                  <Picker.Item
+                    key={month}
+                    label={formatMonth(month)}
+                    value={month}
+                  />
+                ))}
+              </Picker>
+            </View>
+          )}
         </Card>
 
         <Card>
@@ -228,10 +259,23 @@ const styles = StyleSheet.create({
     borderColor: '#d1d5db',
     borderRadius: 8,
     overflow: 'hidden',
+    minHeight: 56,
   },
   picker: {
     width: '100%',
-    height: 48,
+    height: Platform.OS === 'android' ? 56 : 48,
+  },
+  iosPickerField: {
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    backgroundColor: '#ffffff',
+  },
+  iosPickerValue: {
+    fontSize: 16,
+    color: '#111827',
   },
   reportItem: {
     flexDirection: 'row',
