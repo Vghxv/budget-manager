@@ -5,12 +5,23 @@ export interface User {
   createdAt: string;
 }
 
-export interface Category {
+export interface Tag {
+  id: number;
+  userId: number;
+  name: string;
+  type: 'EXPENSE' | 'INCOME';
+  color: string;
+  icon: string;
+  createdAt?: string;
+}
+
+export interface TagTemplate {
   id: number;
   name: string;
   type: 'EXPENSE' | 'INCOME';
   color: string;
   icon: string;
+  description?: string;
 }
 
 export interface Source {
@@ -25,7 +36,7 @@ export interface Source {
 export interface Transaction {
   id: number;
   userId: number;
-  categoryId: number;
+  tagIds: number[];
   sourceId: number;
   amount: number;
   description: string;

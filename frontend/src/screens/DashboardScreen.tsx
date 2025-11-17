@@ -2,14 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Card } from '../components';
 import { useAuth } from '../context/AuthContext';
-import { transactionApi, sourceApi, categoryApi } from '../services/api';
-import type { Transaction, Source, Category } from '../types';
+import { transactionApi, sourceApi, tagApi } from '../services/api';
+import type { Transaction, Source, Tag } from '../types';
 
 export const DashboardScreen: React.FC = () => {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,15 +21,15 @@ export const DashboardScreen: React.FC = () => {
     
     try {
       setLoading(true);
-      const [transactionsData, sourcesData, categoriesData] = await Promise.all([
+      const [transactionsData, sourcesData, tagsData] = await Promise.all([
         transactionApi.getAll(user.id),
         sourceApi.getAll(user.id),
-        categoryApi.getAll(),
+        tagApi.getAll(user.id),
       ]);
       
       setTransactions(transactionsData);
       setSources(sourcesData);
-      setCategories(categoriesData);
+      setTags(tagsData);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     } finally {
@@ -130,16 +130,26 @@ export const DashboardScreen: React.FC = () => {
         <Card>
           <Text style={styles.cardTitle}>Recent Transactions</Text>
           {transactions.slice(0, 5).map((transaction, index) => {
-            const category = categories.find(c => c.id === transaction.categoryId);
+            const transactionTags = tags.filter(t => transaction.tagIds.includes(t.id));
             return (
               <View key={transaction.id} style={styles.transactionItem}>
                 <View>
                   <Text style={styles.transactionDescription}>
                     {transaction.description}
                   </Text>
-                  <Text style={styles.transactionCategory}>
-                    {category?.name || 'Unknown'}
-                  </Text>
+                  {transactionTags.length > 0 && (
+                    <View style={styles.transactionTagsContainer}>
+                      {transactionTags.map(tag => (
+                        <View
+                          key={tag.id}
+                          style={[styles.transactionTagChip, { borderColor: tag.color }]}
+                        >
+                          <Text style={styles.transactionTagIcon}>{tag.icon}</Text>
+                          <Text style={styles.transactionTagName}>{tag.name}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
                 </View>
                 <Text
                   style={[
@@ -279,10 +289,30 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#1f2937',
   },
-  transactionCategory: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginTop: 2,
+  transactionTagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 6,
+  },
+  transactionTagChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 3,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    backgroundColor: '#f9fafb',
+    marginRight: 6,
+    marginBottom: 4,
+  },
+  transactionTagIcon: {
+    fontSize: 10,
+    marginRight: 3,
+  },
+  transactionTagName: {
+    fontSize: 11,
+    color: '#374151',
+    fontWeight: '500',
   },
   transactionAmount: {
     fontSize: 16,

@@ -42,22 +42,23 @@ Three-layer architecture:
 
 ### Domain Model
 
-The application manages personal finances with user accounts, spending categories, financial transactions, and money sources for tracking transaction origins.
+The application manages personal finances with user accounts, spending tags, financial transactions, and money sources for tracking transaction origins.
 
 #### Entities
 
 1. **User** - Represents a user account with authentication credentials and profile information
-2. **Category** - Spending/income categories (e.g., "Groceries", "Salary", "Entertainment", "Mixed")
-3. **Transaction** - Financial transactions (expenses or income) associated with a money source
+2. **Tag** - User-owned spending/income tags (e.g., "Groceries", "Salary", "Entertainment") for categorizing transactions
+3. **Transaction** - Financial transactions (expenses or income) associated with a money source and multiple tags
 4. **Source** - Money sources (e.g., "Bank Debit Card", "Credit Card", "Cash") used to track the origin of transactions
 
 #### Entity Relationships
 
 - **User** – **Transaction**: 1:N
 - **User** – **Source**: 1:N
+- **User** – **Tag**: 1:N (user owns tags)
 - **Source** – **Transaction**: 1:N
-- **Category** – **Transaction**: 1:N
-- **User** – **Category**: M:N (Users can tag/favorite categories)
+- **Transaction** – **Tag**: M:N (transactions can have multiple tags via `transaction_tags` junction table)
+- **User** – **Tag**: M:N (users can favorite tags via `user_favorite_tags` junction table)
 
 **Entity-Relationship Diagram:**
 
@@ -68,26 +69,28 @@ The application manages personal finances with user accounts, spending categorie
 **Key Tables:**
 
 - `users` - User accounts (id, username, email, password_hash, created_at)
-- `categories` - Spending categories (id, name, type [EXPENSE/INCOME], color, icon)
-- `transactions` - Financial transactions (id, user_id, category_id, source_id, amount, description, date, type)
+- `tags` - User-owned spending tags (id, user_id, name, type [EXPENSE/INCOME], color, icon, created_at)
+- `transactions` - Financial transactions (id, user_id, source_id, amount, description, date, type)
 - `sources` - Money sources (id, user_id, name, icon, color, created_at)
-- `user_favorite_categories` - M:N junction table (user_id, category_id, added_at)
+- `transaction_tags` - M:N junction table (transaction_id, tag_id) for multi-tag support
+- `user_favorite_tags` - M:N junction table (user_id, tag_id, added_at) for favorite tags
 
 ### Complex Query
 
-**Monthly Category Spending Report by Source:**
+**Monthly Tag Spending Report by Source:**
 
-JPQL query calculating total spending per category and source for a user within a date range:
+JPQL query calculating total spending per tag and source for a user within a date range (handles multi-tag transactions):
 
 ```sql
-SELECT c.name, s.name, SUM(t.amount), COUNT(t.id)
-FROM transactions t 
-JOIN categories c ON t.category_id = c.id
-JOIN sources s ON t.source_id = s.id
-WHERE t.user_id = ? AND t.date BETWEEN ? AND ? AND t.type = 'EXPENSE'
-GROUP BY c.id, c.name, s.id, s.name
-HAVING SUM(t.amount) > 0
-ORDER BY SUM(t.amount) DESC
+SELECT t.name, s.name, SUM(tr.amount), COUNT(tr.id)
+FROM transactions tr 
+JOIN transaction_tags tt ON tr.id = tt.transaction_id
+JOIN tags t ON tt.tag_id = t.id
+JOIN sources s ON tr.source_id = s.id
+WHERE tr.user_id = ? AND tr.date BETWEEN ? AND ? AND tr.type = 'EXPENSE'
+GROUP BY t.id, t.name, s.id, s.name
+HAVING SUM(tr.amount) > 0
+ORDER BY SUM(tr.amount) DESC
 ```
 
 ### REST API Endpoints
@@ -99,13 +102,13 @@ ORDER BY SUM(t.amount) DESC
 - `PUT /api/users/{id}` - Update user profile
 - `DELETE /api/users/{id}` - Delete user account
 
-#### Category Operations
-- `GET /api/categories` - Get all categories
-- `GET /api/categories/{id}` - Get category by ID
-- `POST /api/categories` - Create new category
-- `PUT /api/categories/{id}` - Update category
-- `DELETE /api/categories/{id}` - Delete category
-- `GET /api/categories?type=EXPENSE` - Filter by type
+#### Tag Operations
+- `GET /api/users/{userId}/tags` - Get all tags for a user
+- `GET /api/users/{userId}/tags/{id}` - Get tag by ID
+- `POST /api/users/{userId}/tags` - Create new tag
+- `PUT /api/users/{userId}/tags/{id}` - Update tag
+- `DELETE /api/users/{userId}/tags/{id}` - Delete tag
+- `GET /api/users/{userId}/tags?type=EXPENSE` - Filter by type
 
 #### Transaction Operations
 - `GET /api/transactions` - Get all transactions for authenticated user
@@ -114,7 +117,7 @@ ORDER BY SUM(t.amount) DESC
 - `PUT /api/transactions/{id}` - Update transaction
 - `DELETE /api/transactions/{id}` - Delete transaction
 - `GET /api/transactions?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` - Filter by date range
-- `GET /api/transactions?categoryId={id}` - Filter by category
+- `GET /api/transactions?tagIds={id1,id2}` - Filter by tags (supports multiple tags)
 
 #### Source Operations
 - `GET /api/sources` - Get all money sources for authenticated user
@@ -123,14 +126,17 @@ ORDER BY SUM(t.amount) DESC
 - `PUT /api/sources/{id}` - Update source
 - `DELETE /api/sources/{id}` - Delete source
 
-#### Favorite Categories (M:N Association)
-- `POST /api/users/{userId}/favorites/{categoryId}` - Add category to favorites
-- `DELETE /api/users/{userId}/favorites/{categoryId}` - Remove from favorites
-- `GET /api/users/{userId}/favorites` - Get user's favorite categories
-- `GET /api/categories/{categoryId}/favorited-by` - Get users who favorited category
+#### Favorite Tags (M:N Association)
+- `POST /api/users/{userId}/favorites/{tagId}` - Add tag to favorites
+- `DELETE /api/users/{userId}/favorites/{tagId}` - Remove tag from favorites
+- `GET /api/users/{userId}/favorites` - Get user's favorite tags
+
+#### Tag Templates
+- `GET /api/tag-templates` - Get all tag templates (suggestions for new users)
+- `GET /api/tag-templates?type=EXPENSE` - Get templates filtered by type
 
 #### Reports & Statistics
-- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by category and source
+- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by tag and source
 - `GET /api/reports/spending-by-source?userId={id}&month=YYYY-MM` - Spending breakdown by money source
 - `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends by source
 
@@ -140,7 +146,7 @@ ORDER BY SUM(t.amount) DESC
 
 **Unit Tests** - Business layer logic
 - Location: `src/test/java/cz/cvut/fit/expensetracker/service`
-- Tests: UserService, CategoryService, TransactionService, SourceService
+- Tests: UserService, TagService, TransactionService, SourceService
 
 **Integration Tests** - Persistence layer
 - Location: `src/test/java/cz/cvut/fit/expensetracker/repository`
@@ -208,32 +214,36 @@ Approximately 90% code reuse between platforms through shared business logic and
 
 - User authentication and profile management
 - Dashboard with spending overview and money source tracking
-- Transaction management (add, edit, delete) with source selection
-- Category management with color-coding and icons
+- Transaction management (add, edit, delete) with source selection and multi-tag support
+- Tag management with color-coding and icons (user-owned tags)
 - Money source management (bank cards, cash, etc.) with visual indicators
-- Monthly spending reports by category and source
-- Favorite categories for quick transaction entry
+- Monthly spending reports by tag and source
+- Favorite tags for quick transaction entry
+- Tag templates and suggestions for new users
+- Default tags automatically created for new users
 - Responsive design for web and mobile
 
-### Complex Business Operation: Spending Analysis by Source and Category
+### Complex Business Operation: Spending Analysis by Source and Tag
 
-**Description:** Analyzes user spending patterns over the past 3 months, breaks down spending by money source and category, identifies high-spending sources, and provides spending trend visualizations.
+**Description:** Analyzes user spending patterns over the past 3 months, breaks down spending by money source and tags, identifies high-spending sources, and provides spending trend visualizations. Supports multi-tag transactions.
 
 **API Calls Orchestrated:**
 1. `GET /api/users/{userId}` - User profile
 2. `GET /api/sources?userId={userId}` - Available money sources
 3. `GET /api/transactions?userId={userId}&startDate={3mo_ago}&endDate={today}` - Transaction history
-4. `GET /api/categories` - Available categories
-5. `GET /api/users/{userId}/favorites` - User's favorite categories
-6. Client-side analysis:
-   - Group transactions by source, category, and month
+4. `GET /api/users/{userId}/tags` - User's tags
+5. `GET /api/users/{userId}/favorites` - User's favorite tags
+6. `GET /api/tag-templates` - Tag templates for suggestions
+7. Client-side analysis:
+   - Group transactions by source, tags, and month
+   - Handle multi-tag transactions (a transaction can have multiple tags)
    - Calculate total spending per source across all transactions
    - Identify which sources are most used
    - Calculate average transaction amount per source
-   - Generate spending breakdown visualizations
-7. `POST /api/reports/monthly-spending?userId={userId}&month={current}` - Detailed report
-8. `GET /api/reports/spending-by-source?userId={userId}&month={current}` - Source-based breakdown
-9. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Trend visualization
+   - Generate spending breakdown visualizations by tag
+8. `POST /api/reports/monthly-spending?userId={userId}&month={current}` - Detailed report
+9. `GET /api/reports/spending-by-source?userId={userId}&month={current}` - Source-based breakdown
+10. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Trend visualization
 
 ### Project Structure
 
@@ -337,9 +347,9 @@ eas build --platform android
 - [x] Three-layer architecture
 - [x] Spring Boot 3.2.0 with Java 17
 - [x] ORM (Hibernate/JPA) with PostgreSQL
-- [x] 4 entities with M:N association (user-category)
+- [x] 4 entities with M:N associations (user-tag favorites, transaction-tag multi-tag)
 - [x] Complete CRUD operations
-- [x] Complex JPQL query (monthly spending report by source and category)
+- [x] Complex JPQL query (monthly spending report by source and tag with multi-tag support)
 - [x] Business layer with transactions
 - [x] RESTful API
 - [x] Proper HTTP status codes

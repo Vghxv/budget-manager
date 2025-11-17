@@ -1,12 +1,13 @@
 import axios from 'axios';
-import type { User, Category, Transaction, Source, LoginCredentials } from '../types';
+import type { User, Tag, TagTemplate, Transaction, Source, LoginCredentials } from '../types';
 import {
   validateCredentials,
-  mockCategories,
+  mockTags,
+  mockTagTemplates,
   mockTransactions,
   mockSources,
   mockUsers,
-  mockFavoriteCategories,
+  mockFavoriteTags,
   generateMockToken,
 } from './mockData';
 
@@ -103,78 +104,101 @@ export const userApi = {
   },
 };
 
-// Category endpoints
-export const categoryApi = {
-  getAll: async () => {
+// Tag endpoints (user-scoped)
+export const tagApi = {
+  getAll: async (userId: number) => {
     if (useMockData) {
       await mockDelay();
-      return [...mockCategories];
+      return mockTags.filter(t => t.userId === userId).map(t => ({ ...t }));
     }
-    const response = await api.get<Category[]>('/categories');
+    const response = await api.get<Tag[]>(`/users/${userId}/tags`);
     return response.data;
   },
   
-  getById: async (id: number) => {
+  getById: async (userId: number, id: number) => {
     if (useMockData) {
       await mockDelay();
-      const category = mockCategories.find(c => c.id === id);
-      if (!category) {
-        throw new Error('Category not found');
+      const tag = mockTags.find(t => t.id === id && t.userId === userId);
+      if (!tag) {
+        throw new Error('Tag not found');
       }
-      return { ...category };
+      return { ...tag };
     }
-    const response = await api.get<Category>(`/categories/${id}`);
+    const response = await api.get<Tag>(`/users/${userId}/tags/${id}`);
     return response.data;
   },
   
-  create: async (category: Omit<Category, 'id'>) => {
+  create: async (userId: number, tag: Omit<Tag, 'id' | 'userId'>) => {
     if (useMockData) {
       await mockDelay();
-      const newId = Math.max(...mockCategories.map(c => c.id), 0) + 1;
-      const newCategory = { ...category, id: newId } as Category;
-      mockCategories.push(newCategory);
-      return newCategory;
+      const newId = Math.max(...mockTags.map(t => t.id), 0) + 1;
+      const newTag = { ...tag, id: newId, userId, createdAt: new Date().toISOString() } as Tag;
+      mockTags.push(newTag);
+      return newTag;
     }
-    const response = await api.post<Category>('/categories', category);
+    const response = await api.post<Tag>(`/users/${userId}/tags`, tag);
     return response.data;
   },
   
-  update: async (id: number, category: Partial<Category>) => {
+  update: async (userId: number, id: number, tag: Partial<Tag>) => {
     if (useMockData) {
       await mockDelay();
-      const index = mockCategories.findIndex(c => c.id === id);
+      const index = mockTags.findIndex(t => t.id === id && t.userId === userId);
       if (index === -1) {
-        throw new Error('Category not found');
+        throw new Error('Tag not found');
       }
-      mockCategories[index] = { ...mockCategories[index], ...category };
-      return mockCategories[index];
+      mockTags[index] = { ...mockTags[index], ...tag };
+      return mockTags[index];
     }
-    const response = await api.put<Category>(`/categories/${id}`, category);
+    const response = await api.put<Tag>(`/users/${userId}/tags/${id}`, tag);
     return response.data;
   },
   
-  delete: async (id: number) => {
+  delete: async (userId: number, id: number) => {
     if (useMockData) {
       await mockDelay();
-      const index = mockCategories.findIndex(c => c.id === id);
+      const index = mockTags.findIndex(t => t.id === id && t.userId === userId);
       if (index !== -1) {
-        mockCategories.splice(index, 1);
+        mockTags.splice(index, 1);
       }
       return;
     }
-    await api.delete(`/categories/${id}`);
+    await api.delete(`/users/${userId}/tags/${id}`);
+  },
+};
+
+// Tag Template endpoints
+export const tagTemplateApi = {
+  getAll: async () => {
+    if (useMockData) {
+      await mockDelay();
+      return [...mockTagTemplates];
+    }
+    const response = await api.get<TagTemplate[]>('/tag-templates');
+    return response.data;
+  },
+  
+  getByType: async (type: 'EXPENSE' | 'INCOME') => {
+    if (useMockData) {
+      await mockDelay();
+      return mockTagTemplates.filter(t => t.type === type);
+    }
+    const response = await api.get<TagTemplate[]>('/tag-templates', { params: { type } });
+    return response.data;
   },
 };
 
 // Transaction endpoints
 export const transactionApi = {
-  getAll: async (userId: number, params?: { startDate?: string; endDate?: string; categoryId?: number }) => {
+  getAll: async (userId: number, params?: { startDate?: string; endDate?: string; tagIds?: number[] }) => {
     if (useMockData) {
       await mockDelay();
       let filtered = mockTransactions.filter(t => t.userId === userId);
       
-      if (params?.categoryId) {
-        filtered = filtered.filter(t => t.categoryId === params.categoryId);
+      if (params?.tagIds && params.tagIds.length > 0) {
+        filtered = filtered.filter(t => 
+          params.tagIds!.some(tagId => t.tagIds.includes(tagId))
+        );
       }
       
       if (params?.startDate) {
@@ -308,54 +332,54 @@ export const sourceApi = {
   },
 };
 
-// Favorite Categories endpoints
+// Favorite Tags endpoints
 export const favoriteApi = {
   getAll: async (userId: number) => {
     if (useMockData) {
       await mockDelay();
-      const favoriteIds = mockFavoriteCategories[userId] || [];
-      return mockCategories.filter(c => favoriteIds.includes(c.id));
+      const favoriteIds = mockFavoriteTags[userId] || [];
+      return mockTags.filter(t => t.userId === userId && favoriteIds.includes(t.id));
     }
-    const response = await api.get<Category[]>(`/users/${userId}/favorites`);
+    const response = await api.get<Tag[]>(`/users/${userId}/favorites`);
     return response.data;
   },
   
-  add: async (userId: number, categoryId: number) => {
+  add: async (userId: number, tagId: number) => {
     if (useMockData) {
       await mockDelay();
-      if (!mockFavoriteCategories[userId]) {
-        mockFavoriteCategories[userId] = [];
+      if (!mockFavoriteTags[userId]) {
+        mockFavoriteTags[userId] = [];
       }
-      if (!mockFavoriteCategories[userId].includes(categoryId)) {
-        mockFavoriteCategories[userId].push(categoryId);
+      if (!mockFavoriteTags[userId].includes(tagId)) {
+        mockFavoriteTags[userId].push(tagId);
       }
-      const category = mockCategories.find(c => c.id === categoryId);
-      if (!category) {
-        throw new Error('Category not found');
+      const tag = mockTags.find(t => t.id === tagId && t.userId === userId);
+      if (!tag) {
+        throw new Error('Tag not found');
       }
-      return category;
+      return tag;
     }
-    const response = await api.post<Category>(`/users/${userId}/favorites/${categoryId}`);
+    const response = await api.post<Tag>(`/users/${userId}/favorites/${tagId}`);
     return response.data;
   },
   
-  remove: async (userId: number, categoryId: number) => {
+  remove: async (userId: number, tagId: number) => {
     if (useMockData) {
       await mockDelay();
-      if (mockFavoriteCategories[userId]) {
-        mockFavoriteCategories[userId] = mockFavoriteCategories[userId].filter(
-          id => id !== categoryId
+      if (mockFavoriteTags[userId]) {
+        mockFavoriteTags[userId] = mockFavoriteTags[userId].filter(
+          id => id !== tagId
         );
       }
       return;
     }
-    await api.delete(`/users/${userId}/favorites/${categoryId}`);
+    await api.delete(`/users/${userId}/favorites/${tagId}`);
   },
 };
 
 // Reports endpoints
 export interface MonthlySpendingReport {
-  categoryName: string;
+  tagNames: string[];
   sourceName: string;
   totalAmount: number;
   transactionCount: number;
@@ -399,21 +423,29 @@ export const reportsApi = {
       const report: Record<string, MonthlySpendingReport> = {};
       
       monthTransactions.forEach(t => {
-        const category = mockCategories.find(c => c.id === t.categoryId);
         const source = mockSources.find(s => s.id === t.sourceId);
-        const key = `${category?.name || 'Unknown'}_${source?.name || 'Unknown'}`;
+        const sourceName = source?.name || 'Unknown';
         
-        if (!report[key]) {
-          report[key] = {
-            categoryName: category?.name || 'Unknown',
-            sourceName: source?.name || 'Unknown',
-            totalAmount: 0,
-            transactionCount: 0,
-          };
-        }
-        
-        report[key].totalAmount += t.amount;
-        report[key].transactionCount += 1;
+        // Handle multi-tag transactions - create entry for each tag
+        t.tagIds.forEach(tagId => {
+          const tag = mockTags.find(tg => tg.id === tagId && tg.userId === userId);
+          if (!tag) return;
+          
+          const tagNames = [tag.name];
+          const key = `${tagNames.join(',')}_${sourceName}`;
+          
+          if (!report[key]) {
+            report[key] = {
+              tagNames,
+              sourceName,
+              totalAmount: 0,
+              transactionCount: 0,
+            };
+          }
+          
+          report[key].totalAmount += t.amount;
+          report[key].transactionCount += 1;
+        });
       });
       
       return Object.values(report).sort((a, b) => b.totalAmount - a.totalAmount);

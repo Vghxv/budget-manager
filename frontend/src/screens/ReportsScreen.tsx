@@ -141,7 +141,7 @@ export const ReportsScreen: React.FC = () => {
 
         <Card>
           <Text style={styles.cardTitle}>
-            Monthly Spending by Category & Source ({formatMonth(selectedMonth)})
+            Monthly Spending by Tag & Source ({formatMonth(selectedMonth)})
           </Text>
           {monthlySpending.length === 0 ? (
             <Text style={styles.emptyText}>No spending data for this month</Text>
@@ -149,7 +149,9 @@ export const ReportsScreen: React.FC = () => {
             monthlySpending.map((report, index) => (
               <View key={index} style={styles.reportItem}>
                 <View style={styles.reportItemContent}>
-                  <Text style={styles.reportCategory}>{report.categoryName}</Text>
+                  <Text style={styles.reportCategory}>
+                    {report.tagNames.join(', ')}
+                  </Text>
                   <Text style={styles.reportSource}>{report.sourceName}</Text>
                   <Text style={styles.reportCount}>
                     {report.transactionCount} transaction{report.transactionCount !== 1 ? 's' : ''}

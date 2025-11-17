@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { User, AuthState, LoginCredentials } from '../types';
 import { userApi, setAuthToken } from '../services/api';
+import { createDefaultTagsForUser } from '../utils/defaultTags';
 
 interface AuthContextType extends AuthState {
   login: (credentials: LoginCredentials) => Promise<void>;
@@ -45,7 +46,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await userApi.register(userData);
       // After registration, automatically login
       try {
-        await login({ username: userData.username, password: userData.password });
+        const loginData = await userApi.login({ username: userData.username, password: userData.password });
+        setAuthToken(loginData.token);
+        setState({ user: loginData.user, token: loginData.token, isLoading: false, error: null });
+        // Create default tags for new user after successful login
+        if (loginData.user) {
+          await createDefaultTagsForUser(loginData.user.id);
+        }
       } catch (loginError: any) {
         // Registration succeeded but login failed
         setState(prev => ({

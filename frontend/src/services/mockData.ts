@@ -1,4 +1,4 @@
-import type { User, Category, Transaction, Source } from '../types';
+import type { User, Tag, TagTemplate, Transaction, Source } from '../types';
 
 // Developer account for testing
 export const DEVELOPER_ACCOUNT = {
@@ -18,15 +18,112 @@ export const mockUsers: Record<string, User & { password: string; email: string 
   },
 };
 
-// Mock categories
-export const mockCategories: Category[] = [
-  // Expense categories
+// Mock tags (user-owned)
+export const mockTags: Tag[] = [
+  // Expense tags for user 1
+  {
+    id: 1,
+    userId: 1,
+    name: 'Groceries',
+    type: 'EXPENSE',
+    color: '#f97316',
+    icon: '🛒',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 2,
+    userId: 1,
+    name: 'Dining Out',
+    type: 'EXPENSE',
+    color: '#ec4899',
+    icon: '🍽️',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 3,
+    userId: 1,
+    name: 'Transportation',
+    type: 'EXPENSE',
+    color: '#06b6d4',
+    icon: '🚗',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 4,
+    userId: 1,
+    name: 'Utilities',
+    type: 'EXPENSE',
+    color: '#8b5cf6',
+    icon: '💡',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 5,
+    userId: 1,
+    name: 'Entertainment',
+    type: 'EXPENSE',
+    color: '#6366f1',
+    icon: '🎬',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 6,
+    userId: 1,
+    name: 'Shopping',
+    type: 'EXPENSE',
+    color: '#d946ef',
+    icon: '🛍️',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 7,
+    userId: 1,
+    name: 'Healthcare',
+    type: 'EXPENSE',
+    color: '#ef4444',
+    icon: '⚕️',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  // Income tags for user 1
+  {
+    id: 8,
+    userId: 1,
+    name: 'Salary',
+    type: 'INCOME',
+    color: '#22c55e',
+    icon: '💼',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 9,
+    userId: 1,
+    name: 'Freelance',
+    type: 'INCOME',
+    color: '#84cc16',
+    icon: '💻',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 10,
+    userId: 1,
+    name: 'Investment',
+    type: 'INCOME',
+    color: '#14b8a6',
+    icon: '📈',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+];
+
+// Mock tag templates (suggestions for new users)
+export const mockTagTemplates: TagTemplate[] = [
+  // Expense templates
   {
     id: 1,
     name: 'Groceries',
     type: 'EXPENSE',
     color: '#f97316',
     icon: '🛒',
+    description: 'Food and household items',
   },
   {
     id: 2,
@@ -34,6 +131,7 @@ export const mockCategories: Category[] = [
     type: 'EXPENSE',
     color: '#ec4899',
     icon: '🍽️',
+    description: 'Restaurants and cafes',
   },
   {
     id: 3,
@@ -41,6 +139,7 @@ export const mockCategories: Category[] = [
     type: 'EXPENSE',
     color: '#06b6d4',
     icon: '🚗',
+    description: 'Gas, public transport, rideshare',
   },
   {
     id: 4,
@@ -48,6 +147,7 @@ export const mockCategories: Category[] = [
     type: 'EXPENSE',
     color: '#8b5cf6',
     icon: '💡',
+    description: 'Electricity, water, internet',
   },
   {
     id: 5,
@@ -55,6 +155,7 @@ export const mockCategories: Category[] = [
     type: 'EXPENSE',
     color: '#6366f1',
     icon: '🎬',
+    description: 'Movies, concerts, streaming',
   },
   {
     id: 6,
@@ -62,6 +163,7 @@ export const mockCategories: Category[] = [
     type: 'EXPENSE',
     color: '#d946ef',
     icon: '🛍️',
+    description: 'Clothing, electronics, general shopping',
   },
   {
     id: 7,
@@ -69,28 +171,72 @@ export const mockCategories: Category[] = [
     type: 'EXPENSE',
     color: '#ef4444',
     icon: '⚕️',
+    description: 'Medical expenses, pharmacy',
   },
-  // Income categories
   {
     id: 8,
+    name: 'Housing',
+    type: 'EXPENSE',
+    color: '#f59e0b',
+    icon: '🏠',
+    description: 'Rent, mortgage, maintenance',
+  },
+  {
+    id: 9,
+    name: 'Education',
+    type: 'EXPENSE',
+    color: '#3b82f6',
+    icon: '📚',
+    description: 'Tuition, books, courses',
+  },
+  {
+    id: 10,
+    name: 'Travel',
+    type: 'EXPENSE',
+    color: '#10b981',
+    icon: '✈️',
+    description: 'Flights, hotels, vacation',
+  },
+  // Income templates
+  {
+    id: 11,
     name: 'Salary',
     type: 'INCOME',
     color: '#22c55e',
     icon: '💼',
+    description: 'Regular employment income',
   },
   {
-    id: 9,
+    id: 12,
     name: 'Freelance',
     type: 'INCOME',
     color: '#84cc16',
     icon: '💻',
+    description: 'Freelance work and projects',
   },
   {
-    id: 10,
+    id: 13,
     name: 'Investment',
     type: 'INCOME',
     color: '#14b8a6',
     icon: '📈',
+    description: 'Dividends, interest, capital gains',
+  },
+  {
+    id: 14,
+    name: 'Gift',
+    type: 'INCOME',
+    color: '#a855f7',
+    icon: '🎁',
+    description: 'Gifts and bonuses',
+  },
+  {
+    id: 15,
+    name: 'Business',
+    type: 'INCOME',
+    color: '#06b6d4',
+    icon: '🏢',
+    description: 'Business income',
   },
 ];
 
@@ -99,7 +245,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 1,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 1,
     amount: 85.5,
     description: 'Weekly grocery shopping',
@@ -109,7 +255,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 2,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 2,
     amount: 45.0,
     description: 'Dinner with friends',
@@ -119,7 +265,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 3,
     userId: 1,
-    categoryId: 3,
+    tagIds: [3],
     sourceId: 1,
     amount: 50.0,
     description: 'Gas for car',
@@ -129,7 +275,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 4,
     userId: 1,
-    categoryId: 8,
+    tagIds: [8],
     sourceId: 1,
     amount: 5000.0,
     description: 'Monthly salary',
@@ -139,7 +285,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 5,
     userId: 1,
-    categoryId: 4,
+    tagIds: [4],
     sourceId: 1,
     amount: 150.0,
     description: 'Electric bill',
@@ -149,7 +295,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 6,
     userId: 1,
-    categoryId: 5,
+    tagIds: [5],
     sourceId: 3,
     amount: 25.0,
     description: 'Movie tickets',
@@ -159,7 +305,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 7,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 3,
     amount: 62.3,
     description: 'Groceries and supplies',
@@ -169,7 +315,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 8,
     userId: 1,
-    categoryId: 9,
+    tagIds: [9],
     sourceId: 1,
     amount: 500.0,
     description: 'Freelance project payment',
@@ -179,7 +325,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 9,
     userId: 1,
-    categoryId: 6,
+    tagIds: [6, 1], // Shopping and Groceries (multi-tag example)
     sourceId: 2,
     amount: 120.0,
     description: 'New shoes',
@@ -189,7 +335,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 10,
     userId: 1,
-    categoryId: 7,
+    tagIds: [7],
     sourceId: 3,
     amount: 75.0,
     description: 'Doctor visit',
@@ -199,7 +345,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 11,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 3,
     amount: 35.5,
     description: 'Coffee and lunch',
@@ -209,7 +355,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 12,
     userId: 1,
-    categoryId: 10,
+    tagIds: [10],
     sourceId: 1,
     amount: 200.0,
     description: 'Stock dividend',
@@ -220,7 +366,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 13,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 1,
     amount: 95.75,
     description: 'Monthly grocery shopping',
@@ -230,7 +376,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 14,
     userId: 1,
-    categoryId: 3,
+    tagIds: [3],
     sourceId: 2,
     amount: 75.0,
     description: 'Uber rides',
@@ -240,7 +386,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 15,
     userId: 1,
-    categoryId: 4,
+    tagIds: [4],
     sourceId: 1,
     amount: 85.0,
     description: 'Internet bill',
@@ -251,7 +397,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 16,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 1,
     amount: 120.50,
     description: 'Grocery shopping',
@@ -261,7 +407,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 17,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 3,
     amount: 45.25,
     description: 'Quick grocery run',
@@ -271,7 +417,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 18,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 2,
     amount: 65.0,
     description: 'Restaurant dinner',
@@ -281,7 +427,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 19,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 1,
     amount: 28.50,
     description: 'Lunch at cafe',
@@ -291,7 +437,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 20,
     userId: 1,
-    categoryId: 3,
+    tagIds: [3],
     sourceId: 1,
     amount: 60.0,
     description: 'Gas station',
@@ -301,7 +447,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 21,
     userId: 1,
-    categoryId: 4,
+    tagIds: [4],
     sourceId: 1,
     amount: 145.0,
     description: 'Electric bill',
@@ -311,7 +457,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 22,
     userId: 1,
-    categoryId: 5,
+    tagIds: [5, 2], // Entertainment and Dining Out (multi-tag example)
     sourceId: 3,
     amount: 45.0,
     description: 'Concert tickets',
@@ -321,7 +467,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 23,
     userId: 1,
-    categoryId: 6,
+    tagIds: [6],
     sourceId: 2,
     amount: 180.0,
     description: 'Clothing purchase',
@@ -331,7 +477,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 24,
     userId: 1,
-    categoryId: 8,
+    tagIds: [8],
     sourceId: 1,
     amount: 5000.0,
     description: 'Monthly salary',
@@ -341,7 +487,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 25,
     userId: 1,
-    categoryId: 9,
+    tagIds: [9],
     sourceId: 1,
     amount: 750.0,
     description: 'Freelance work',
@@ -352,7 +498,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 26,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 1,
     amount: 110.0,
     description: 'Weekly groceries',
@@ -362,7 +508,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 27,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 2,
     amount: 75.50,
     description: 'Grocery shopping',
@@ -372,7 +518,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 28,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 1,
     amount: 55.0,
     description: 'Dinner date',
@@ -382,7 +528,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 29,
     userId: 1,
-    categoryId: 3,
+    tagIds: [3],
     sourceId: 1,
     amount: 55.0,
     description: 'Car maintenance',
@@ -392,7 +538,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 30,
     userId: 1,
-    categoryId: 4,
+    tagIds: [4],
     sourceId: 1,
     amount: 140.0,
     description: 'Utilities bill',
@@ -402,7 +548,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 31,
     userId: 1,
-    categoryId: 5,
+    tagIds: [5],
     sourceId: 3,
     amount: 30.0,
     description: 'Streaming subscription',
@@ -412,7 +558,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 32,
     userId: 1,
-    categoryId: 6,
+    tagIds: [6],
     sourceId: 2,
     amount: 250.0,
     description: 'Electronics purchase',
@@ -422,7 +568,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 33,
     userId: 1,
-    categoryId: 7,
+    tagIds: [7],
     sourceId: 1,
     amount: 120.0,
     description: 'Pharmacy',
@@ -432,7 +578,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 34,
     userId: 1,
-    categoryId: 8,
+    tagIds: [8],
     sourceId: 1,
     amount: 5000.0,
     description: 'Monthly salary',
@@ -443,7 +589,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 35,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 1,
     amount: 130.0,
     description: 'Monthly groceries',
@@ -453,7 +599,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 36,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 2,
     amount: 85.0,
     description: 'Fine dining',
@@ -463,7 +609,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 37,
     userId: 1,
-    categoryId: 3,
+    tagIds: [3, 4], // Transportation and Utilities (multi-tag example)
     sourceId: 1,
     amount: 70.0,
     description: 'Gas and parking',
@@ -473,7 +619,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 38,
     userId: 1,
-    categoryId: 4,
+    tagIds: [4],
     sourceId: 1,
     amount: 135.0,
     description: 'Electric and water',
@@ -483,7 +629,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 39,
     userId: 1,
-    categoryId: 5,
+    tagIds: [5],
     sourceId: 3,
     amount: 50.0,
     description: 'Theme park tickets',
@@ -493,7 +639,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 40,
     userId: 1,
-    categoryId: 6,
+    tagIds: [6],
     sourceId: 1,
     amount: 95.0,
     description: 'Online shopping',
@@ -503,7 +649,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 41,
     userId: 1,
-    categoryId: 8,
+    tagIds: [8],
     sourceId: 1,
     amount: 5000.0,
     description: 'Monthly salary',
@@ -513,7 +659,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 42,
     userId: 1,
-    categoryId: 10,
+    tagIds: [10],
     sourceId: 1,
     amount: 150.0,
     description: 'Dividend payment',
@@ -524,7 +670,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 43,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 1,
     amount: 105.0,
     description: 'Grocery shopping',
@@ -534,7 +680,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 44,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 3,
     amount: 40.0,
     description: 'Quick market run',
@@ -544,7 +690,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 45,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 1,
     amount: 42.0,
     description: 'Brunch',
@@ -554,7 +700,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 46,
     userId: 1,
-    categoryId: 3,
+    tagIds: [3],
     sourceId: 2,
     amount: 80.0,
     description: 'Taxi and rideshare',
@@ -564,7 +710,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 47,
     userId: 1,
-    categoryId: 4,
+    tagIds: [4],
     sourceId: 1,
     amount: 125.0,
     description: 'Utilities',
@@ -574,7 +720,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 48,
     userId: 1,
-    categoryId: 5,
+    tagIds: [5],
     sourceId: 3,
     amount: 35.0,
     description: 'Movie night',
@@ -584,7 +730,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 49,
     userId: 1,
-    categoryId: 6,
+    tagIds: [6],
     sourceId: 2,
     amount: 200.0,
     description: 'Furniture purchase',
@@ -594,7 +740,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 50,
     userId: 1,
-    categoryId: 7,
+    tagIds: [7],
     sourceId: 1,
     amount: 90.0,
     description: 'Dental checkup',
@@ -604,7 +750,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 51,
     userId: 1,
-    categoryId: 8,
+    tagIds: [8],
     sourceId: 1,
     amount: 5000.0,
     description: 'Monthly salary',
@@ -615,7 +761,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 52,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 1,
     amount: 115.0,
     description: 'Weekly groceries',
@@ -625,7 +771,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 53,
     userId: 1,
-    categoryId: 1,
+    tagIds: [1],
     sourceId: 2,
     amount: 50.0,
     description: 'Grocery store',
@@ -635,7 +781,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 54,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 1,
     amount: 38.0,
     description: 'Coffee shop',
@@ -645,7 +791,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 55,
     userId: 1,
-    categoryId: 2,
+    tagIds: [2],
     sourceId: 3,
     amount: 72.0,
     description: 'Restaurant',
@@ -655,7 +801,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 56,
     userId: 1,
-    categoryId: 3,
+    tagIds: [3],
     sourceId: 1,
     amount: 65.0,
     description: 'Car fuel',
@@ -665,7 +811,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 57,
     userId: 1,
-    categoryId: 4,
+    tagIds: [4],
     sourceId: 1,
     amount: 130.0,
     description: 'Bills',
@@ -675,7 +821,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 58,
     userId: 1,
-    categoryId: 5,
+    tagIds: [5],
     sourceId: 2,
     amount: 60.0,
     description: 'Event tickets',
@@ -685,7 +831,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 59,
     userId: 1,
-    categoryId: 6,
+    tagIds: [6],
     sourceId: 1,
     amount: 140.0,
     description: 'Shopping',
@@ -695,7 +841,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 60,
     userId: 1,
-    categoryId: 8,
+    tagIds: [8],
     sourceId: 1,
     amount: 5000.0,
     description: 'Monthly salary',
@@ -705,7 +851,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 61,
     userId: 1,
-    categoryId: 9,
+    tagIds: [9],
     sourceId: 1,
     amount: 600.0,
     description: 'Side project',
@@ -747,8 +893,8 @@ export const generateMockToken = (userId: number): string => {
   return `mock_token_${userId}_${Date.now()}`;
 };
 
-// Mock favorite categories (user_id -> category_id[])
-export const mockFavoriteCategories: Record<number, number[]> = {
+// Mock favorite tags (user_id -> tag_id[])
+export const mockFavoriteTags: Record<number, number[]> = {
   1: [1, 2, 8], // User 1 has Groceries, Dining Out, and Salary as favorites
 };
 

@@ -15,28 +15,30 @@ import { Picker } from '@react-native-picker/picker';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Input, ColorPicker } from '../components';
 import { useAuth } from '../context/AuthContext';
-import { categoryApi, favoriteApi } from '../services/api';
-import type { Category } from '../types';
+import { tagApi, favoriteApi, tagTemplateApi } from '../services/api';
+import type { Tag, TagTemplate } from '../types';
+import { createDefaultTagsForUser } from '../utils/defaultTags';
 
-export const CategoriesScreen: React.FC = () => {
+export const TagsScreen: React.FC = () => {
   const { user } = useAuth();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [favoriteCategories, setFavoriteCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [favoriteTags, setFavoriteTags] = useState<Tag[]>([]);
+  const [tagTemplates, setTagTemplates] = useState<TagTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateModalVisible, setCreateModalVisible] = useState(false);
   const [isEditModalVisible, setEditModalVisible] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const isIOS = Platform.OS === 'ios';
 
-  type CategoryFormState = {
+  type TagFormState = {
     name: string;
     type: 'EXPENSE' | 'INCOME';
     color: string;
     icon: string;
   };
 
-  const [formData, setFormData] = useState<CategoryFormState>({
+  const [formData, setFormData] = useState<TagFormState>({
     name: '',
     type: 'EXPENSE',
     color: '#3b82f6',
@@ -44,18 +46,22 @@ export const CategoriesScreen: React.FC = () => {
   });
 
   useEffect(() => {
-    loadCategories();
-    loadFavorites();
+    if (user) {
+      loadTags();
+      loadFavorites();
+      loadTagTemplates();
+    }
   }, [user]);
 
-  const loadCategories = async () => {
+  const loadTags = async () => {
+    if (!user) return;
     try {
       setLoading(true);
-      const data = await categoryApi.getAll();
-      setCategories(data);
+      const data = await tagApi.getAll(user.id);
+      setTags(data);
     } catch (error) {
-      console.error('Error loading categories:', error);
-      Alert.alert('Error', 'Failed to load categories');
+      console.error('Error loading tags:', error);
+      Alert.alert('Error', 'Failed to load tags');
     } finally {
       setLoading(false);
     }
@@ -65,24 +71,33 @@ export const CategoriesScreen: React.FC = () => {
     if (!user) return;
     try {
       const favorites = await favoriteApi.getAll(user.id);
-      setFavoriteCategories(favorites);
+      setFavoriteTags(favorites);
     } catch (error) {
       console.error('Error loading favorites:', error);
     }
   };
 
-  const isFavorite = (categoryId: number) => {
-    return favoriteCategories.some(c => c.id === categoryId);
+  const loadTagTemplates = async () => {
+    try {
+      const templates = await tagTemplateApi.getAll();
+      setTagTemplates(templates);
+    } catch (error) {
+      console.error('Error loading tag templates:', error);
+    }
   };
 
-  const toggleFavorite = async (category: Category) => {
+  const isFavorite = (tagId: number) => {
+    return favoriteTags.some(t => t.id === tagId);
+  };
+
+  const toggleFavorite = async (tag: Tag) => {
     if (!user) return;
     
     try {
-      if (isFavorite(category.id)) {
-        await favoriteApi.remove(user.id, category.id);
+      if (isFavorite(tag.id)) {
+        await favoriteApi.remove(user.id, tag.id);
       } else {
-        await favoriteApi.add(user.id, category.id);
+        await favoriteApi.add(user.id, tag.id);
       }
       await loadFavorites();
     } catch (error) {
@@ -91,7 +106,44 @@ export const CategoriesScreen: React.FC = () => {
     }
   };
 
-  const resetForm = (overrides?: Partial<CategoryFormState>) => {
+  const createFromTemplate = async (template: TagTemplate) => {
+    if (!user) return;
+
+    try {
+      setSubmitting(true);
+      const newTag = await tagApi.create(user.id, {
+        name: template.name,
+        type: template.type,
+        color: template.color,
+        icon: template.icon,
+      });
+      setTags(prev => [newTag, ...prev]);
+      Alert.alert('Success', `Tag "${template.name}" created from template`);
+    } catch (error) {
+      console.error('Error creating tag from template:', error);
+      Alert.alert('Error', 'Failed to create tag from template');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCreateDefaultTags = async () => {
+    if (!user) return;
+
+    try {
+      setSubmitting(true);
+      await createDefaultTagsForUser(user.id);
+      await loadTags();
+      Alert.alert('Success', 'Default tags created successfully');
+    } catch (error) {
+      console.error('Error creating default tags:', error);
+      Alert.alert('Error', 'Failed to create default tags');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetForm = (overrides?: Partial<TagFormState>) => {
     setFormData({
       name: '',
       type: 'EXPENSE',
@@ -110,20 +162,20 @@ export const CategoriesScreen: React.FC = () => {
     setCreateModalVisible(false);
   };
 
-  const openEditModal = (category: Category) => {
-    setSelectedCategory(category);
+  const openEditModal = (tag: Tag) => {
+    setSelectedTag(tag);
     resetForm({
-      name: category.name,
-      type: category.type,
-      color: category.color,
-      icon: category.icon,
+      name: tag.name,
+      type: tag.type,
+      color: tag.color,
+      icon: tag.icon,
     });
     setEditModalVisible(true);
   };
 
   const closeEditModal = () => {
     setEditModalVisible(false);
-    setSelectedCategory(null);
+    setSelectedTag(null);
   };
 
   const validateForm = () => {
@@ -143,56 +195,57 @@ export const CategoriesScreen: React.FC = () => {
   };
 
   const handleCreate = async () => {
-    if (!validateForm()) return;
+    if (!user || !validateForm()) return;
 
     try {
       setSubmitting(true);
-      const newCategory = await categoryApi.create({
+      const newTag = await tagApi.create(user.id, {
         name: formData.name.trim(),
         type: formData.type,
         color: formData.color.trim(),
         icon: formData.icon.trim(),
       });
-      setCategories(prev => [newCategory, ...prev]);
+      setTags(prev => [newTag, ...prev]);
       closeCreateModal();
     } catch (error) {
-      console.error('Error creating category:', error);
-      Alert.alert('Error', 'Failed to create category');
+      console.error('Error creating tag:', error);
+      Alert.alert('Error', 'Failed to create tag');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleUpdate = async () => {
-    if (!selectedCategory) return;
+    if (!user || !selectedTag) return;
     if (!validateForm()) return;
 
     try {
       setSubmitting(true);
-      const updatedCategory = await categoryApi.update(selectedCategory.id, {
+      const updatedTag = await tagApi.update(user.id, selectedTag.id, {
         name: formData.name.trim(),
         type: formData.type,
         color: formData.color.trim(),
         icon: formData.icon.trim(),
       });
-      setCategories(prev =>
-        prev.map(category =>
-          category.id === updatedCategory.id ? updatedCategory : category
+      setTags(prev =>
+        prev.map(tag =>
+          tag.id === updatedTag.id ? updatedTag : tag
         )
       );
       closeEditModal();
     } catch (error) {
-      console.error('Error updating category:', error);
-      Alert.alert('Error', 'Failed to update category');
+      console.error('Error updating tag:', error);
+      Alert.alert('Error', 'Failed to update tag');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
+    if (!user) return;
     Alert.alert(
-      'Delete Category',
-      'Are you sure you want to delete this category?',
+      'Delete Tag',
+      'Are you sure you want to delete this tag?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -200,10 +253,10 @@ export const CategoriesScreen: React.FC = () => {
           style: 'destructive',
           onPress: async () => {
             try {
-              await categoryApi.delete(id);
-              setCategories(categories.filter(c => c.id !== id));
+              await tagApi.delete(user.id, id);
+              setTags(tags.filter(t => t.id !== id));
             } catch (error) {
-              Alert.alert('Error', 'Failed to delete category');
+              Alert.alert('Error', 'Failed to delete tag');
             }
           },
         },
@@ -217,7 +270,7 @@ export const CategoriesScreen: React.FC = () => {
   const openTypeSelectorIOS = () => {
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        title: 'Category Type',
+        title: 'Tag Type',
         options: ['Expense', 'Income', 'Cancel'],
         cancelButtonIndex: 2,
       },
@@ -251,7 +304,7 @@ export const CategoriesScreen: React.FC = () => {
               label="Name"
               value={formData.name}
               onChangeText={(text) => setFormData(prev => ({ ...prev, name: text }))}
-              placeholder="Enter category name"
+              placeholder="Enter tag name"
             />
             <Input
               label="Icon"
@@ -322,61 +375,94 @@ export const CategoriesScreen: React.FC = () => {
     );
   }
 
-  const expenseCategories = categories.filter(c => c.type === 'EXPENSE');
-  const incomeCategories = categories.filter(c => c.type === 'INCOME');
+  const expenseTags = tags.filter(t => t.type === 'EXPENSE');
+  const incomeTags = tags.filter(t => t.type === 'INCOME');
   const isWeb = Platform.OS === 'web';
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Categories</Text>
+        <Text style={styles.title}>Tags</Text>
       </View>
 
       <ScrollView style={styles.content}>
         <View style={styles.actionsRow}>
           <Button
-            title="Add Category"
+            title="Add Tag"
             onPress={openCreateModal}
           />
+          {tags.length === 0 && (
+            <View style={styles.defaultTagsButton}>
+              <Button
+                title="Create Default Tags"
+                onPress={handleCreateDefaultTags}
+                variant="secondary"
+                loading={submitting}
+                disabled={submitting}
+              />
+            </View>
+          )}
         </View>
 
-        <Text style={styles.sectionTitle}>Expense Categories</Text>
-        {expenseCategories.length === 0 ? (
+        {tags.length === 0 && tagTemplates.length > 0 && (
           <Card>
-            <Text style={styles.emptyText}>No expense categories yet</Text>
+            <Text style={styles.sectionTitle}>Tag Templates</Text>
+            <Text style={styles.helperText}>
+              Create tags from templates to get started, or use "Create Default Tags" above
+            </Text>
+            <View style={styles.templatesContainer}>
+              {tagTemplates.slice(0, 8).map((template) => (
+                <TouchableOpacity
+                  key={template.id}
+                  style={[styles.templateChip, { borderColor: template.color }]}
+                  onPress={() => createFromTemplate(template)}
+                  disabled={submitting}
+                >
+                  <Text style={styles.templateIcon}>{template.icon}</Text>
+                  <Text style={styles.templateName}>{template.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Card>
+        )}
+
+        <Text style={styles.sectionTitle}>Expense Tags</Text>
+        {expenseTags.length === 0 ? (
+          <Card>
+            <Text style={styles.emptyText}>No expense tags yet</Text>
           </Card>
         ) : (
-          expenseCategories.map((category) => (
-            <Card key={category.id}>
+          expenseTags.map((tag) => (
+            <Card key={tag.id}>
               <View style={isWeb ? styles.categoryRow : styles.categoryColumn}>
                 <TouchableOpacity
                   style={[styles.categoryHeader, isWeb && styles.categoryHeaderWeb]}
-                  onPress={() => openEditModal(category)}
+                  onPress={() => openEditModal(tag)}
                   activeOpacity={0.7}
                 >
                   <View style={styles.categoryInfo}>
                     <View style={styles.categoryRow}>
-                      <View style={[styles.colorIndicator, { backgroundColor: category.color }]} />
+                      <View style={[styles.colorIndicator, { backgroundColor: tag.color }]} />
                       <View style={styles.categoryDetails}>
                         <View style={styles.categoryNameRow}>
-                          <Text style={styles.categoryName}>{category.name}</Text>
+                          <Text style={styles.categoryName}>{tag.name}</Text>
                           {user && (
                             <TouchableOpacity
                               onPress={(e) => {
                                 e.stopPropagation();
-                                toggleFavorite(category);
+                                toggleFavorite(tag);
                               }}
                               style={styles.favoriteButton}
                             >
                               <Ionicons
-                                name={isFavorite(category.id) ? 'star' : 'star-outline'}
+                                name={isFavorite(tag.id) ? 'star' : 'star-outline'}
                                 size={20}
-                                color={isFavorite(category.id) ? '#fbbf24' : '#9ca3af'}
+                                color={isFavorite(tag.id) ? '#fbbf24' : '#9ca3af'}
                               />
                             </TouchableOpacity>
                           )}
                         </View>
-                        <Text style={styles.categoryIcon}>{category.icon}</Text>
+                        <Text style={styles.categoryIcon}>{tag.icon}</Text>
                       </View>
                     </View>
                   </View>
@@ -384,7 +470,7 @@ export const CategoriesScreen: React.FC = () => {
                 <View style={isWeb ? styles.deleteButtonWeb : styles.deleteButtonMobile}>
                   <Button
                     title="Delete"
-                    onPress={() => handleDelete(category.id)}
+                    onPress={() => handleDelete(tag.id)}
                     variant="danger"
                   />
                 </View>
@@ -393,43 +479,43 @@ export const CategoriesScreen: React.FC = () => {
           ))
         )}
 
-        <Text style={styles.sectionTitle}>Income Categories</Text>
-        {incomeCategories.length === 0 ? (
+        <Text style={styles.sectionTitle}>Income Tags</Text>
+        {incomeTags.length === 0 ? (
           <Card>
-            <Text style={styles.emptyText}>No income categories yet</Text>
+            <Text style={styles.emptyText}>No income tags yet</Text>
           </Card>
         ) : (
-          incomeCategories.map((category) => (
-            <Card key={category.id}>
+          incomeTags.map((tag) => (
+            <Card key={tag.id}>
               <View style={isWeb ? styles.categoryRow : styles.categoryColumn}>
                 <TouchableOpacity
                   style={[styles.categoryHeader, isWeb && styles.categoryHeaderWeb]}
-                  onPress={() => openEditModal(category)}
+                  onPress={() => openEditModal(tag)}
                   activeOpacity={0.7}
                 >
                   <View style={styles.categoryInfo}>
                     <View style={styles.categoryRow}>
-                      <View style={[styles.colorIndicator, { backgroundColor: category.color }]} />
+                      <View style={[styles.colorIndicator, { backgroundColor: tag.color }]} />
                       <View style={styles.categoryDetails}>
                         <View style={styles.categoryNameRow}>
-                          <Text style={styles.categoryName}>{category.name}</Text>
+                          <Text style={styles.categoryName}>{tag.name}</Text>
                           {user && (
                             <TouchableOpacity
                               onPress={(e) => {
                                 e.stopPropagation();
-                                toggleFavorite(category);
+                                toggleFavorite(tag);
                               }}
                               style={styles.favoriteButton}
                             >
                               <Ionicons
-                                name={isFavorite(category.id) ? 'star' : 'star-outline'}
+                                name={isFavorite(tag.id) ? 'star' : 'star-outline'}
                                 size={20}
-                                color={isFavorite(category.id) ? '#fbbf24' : '#9ca3af'}
+                                color={isFavorite(tag.id) ? '#fbbf24' : '#9ca3af'}
                               />
                             </TouchableOpacity>
                           )}
                         </View>
-                        <Text style={styles.categoryIcon}>{category.icon}</Text>
+                        <Text style={styles.categoryIcon}>{tag.icon}</Text>
                       </View>
                     </View>
                   </View>
@@ -437,7 +523,7 @@ export const CategoriesScreen: React.FC = () => {
                 <View style={isWeb ? styles.deleteButtonWeb : styles.deleteButtonMobile}>
                   <Button
                     title="Delete"
-                    onPress={() => handleDelete(category.id)}
+                    onPress={() => handleDelete(tag.id)}
                     variant="danger"
                   />
                 </View>
@@ -446,15 +532,15 @@ export const CategoriesScreen: React.FC = () => {
           ))
         )}
 
-        {categories.length === 0 && (
+        {tags.length === 0 && (
           <Card>
-            <Text style={styles.emptyText}>No categories available</Text>
-            <Text style={styles.emptySubtext}>Add your first category to get started</Text>
+            <Text style={styles.emptyText}>No tags available</Text>
+            <Text style={styles.emptySubtext}>Add your first tag to get started</Text>
           </Card>
         )}
       </ScrollView>
-      {renderFormModal('Add Category', isCreateModalVisible, closeCreateModal, handleCreate)}
-      {renderFormModal('Update Category', isEditModalVisible, closeEditModal, handleUpdate)}
+      {renderFormModal('Add Tag', isCreateModalVisible, closeCreateModal, handleCreate)}
+      {renderFormModal('Update Tag', isEditModalVisible, closeEditModal, handleUpdate)}
     </View>
   );
 };
@@ -485,6 +571,11 @@ const styles = StyleSheet.create({
   },
   actionsRow: {
     marginBottom: 16,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  defaultTagsButton: {
+    flex: 1,
   },
   sectionTitle: {
     fontSize: 20,
@@ -625,4 +716,35 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 4,
   },
+  helperText: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginBottom: 12,
+  },
+  templatesContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+  },
+  templateChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 2,
+    backgroundColor: '#ffffff',
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  templateIcon: {
+    fontSize: 16,
+    marginRight: 6,
+  },
+  templateName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
+  },
 });
+

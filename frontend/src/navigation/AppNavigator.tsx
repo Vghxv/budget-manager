@@ -8,7 +8,7 @@ import {
   LoginScreen,
   DashboardScreen,
   TransactionsScreen,
-  CategoriesScreen,
+  TagsScreen,
   SourcesScreen,
   ReportsScreen,
   ProfileScreen,
@@ -29,7 +29,7 @@ const MainTabs = () => {
             iconName = focused ? 'home' : 'home-outline';
           } else if (route.name === 'Transactions') {
             iconName = focused ? 'list' : 'list-outline';
-          } else if (route.name === 'Categories') {
+          } else if (route.name === 'Tags') {
             iconName = focused ? 'pricetag' : 'pricetag-outline';
           } else if (route.name === 'Sources') {
             iconName = focused ? 'card' : 'card-outline';
@@ -47,7 +47,7 @@ const MainTabs = () => {
     >
       <Tab.Screen name="Dashboard" component={DashboardScreen} />
       <Tab.Screen name="Transactions" component={TransactionsScreen} />
-      <Tab.Screen name="Categories" component={CategoriesScreen} />
+      <Tab.Screen name="Tags" component={TagsScreen} />
       <Tab.Screen name="Sources" component={SourcesScreen} />
       <Tab.Screen name="Reports" component={ReportsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />

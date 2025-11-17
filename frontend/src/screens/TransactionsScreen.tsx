@@ -14,14 +14,14 @@ import {
 import { Picker } from '@react-native-picker/picker';
 import { Button, Card, Input } from '../components';
 import { useAuth } from '../context/AuthContext';
-import { transactionApi, categoryApi, sourceApi, favoriteApi } from '../services/api';
-import type { Transaction, Category, Source } from '../types';
+import { transactionApi, tagApi, sourceApi, favoriteApi } from '../services/api';
+import type { Transaction, Tag, Source } from '../types';
 
 export const TransactionsScreen: React.FC = () => {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [favoriteCategories, setFavoriteCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [favoriteTags, setFavoriteTags] = useState<Tag[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateModalVisible, setCreateModalVisible] = useState(false);
@@ -35,7 +35,7 @@ export const TransactionsScreen: React.FC = () => {
     amount: string;
     date: string;
     type: 'EXPENSE' | 'INCOME';
-    categoryId: string;
+    tagIds: number[];
     sourceId: string;
   };
 
@@ -44,21 +44,16 @@ export const TransactionsScreen: React.FC = () => {
     amount: '',
     date: new Date().toISOString().split('T')[0],
     type: 'EXPENSE',
-    categoryId: '',
+    tagIds: [],
     sourceId: '',
   });
-
-  const defaultCategoryId = useMemo(
-    () => (categories.length > 0 ? String(categories[0].id) : ''),
-    [categories]
-  );
 
   const defaultSourceId = useMemo(
     () => (sources.length > 0 ? String(sources[0].id) : ''),
     [sources]
   );
 
-  const canManageTransactions = categories.length > 0 && sources.length > 0;
+  const canManageTransactions = tags.length > 0 && sources.length > 0;
 
   useEffect(() => {
     loadData();
@@ -69,17 +64,17 @@ export const TransactionsScreen: React.FC = () => {
     
     try {
       setLoading(true);
-      const [transactionsData, categoriesData, sourcesData, favoritesData] = await Promise.all([
+      const [transactionsData, tagsData, sourcesData, favoritesData] = await Promise.all([
         transactionApi.getAll(user.id),
-        categoryApi.getAll(),
+        tagApi.getAll(user.id),
         sourceApi.getAll(user.id),
         favoriteApi.getAll(user.id),
       ]);
       
       setTransactions(transactionsData);
-      setCategories(categoriesData);
+      setTags(tagsData);
       setSources(sourcesData);
-      setFavoriteCategories(favoritesData);
+      setFavoriteTags(favoritesData);
     } catch (error) {
       console.error('Error loading transactions:', error);
       Alert.alert('Error', 'Failed to load transactions');
@@ -94,7 +89,7 @@ export const TransactionsScreen: React.FC = () => {
       amount: '',
       date: new Date().toISOString().split('T')[0],
       type: 'EXPENSE',
-      categoryId: overrides?.categoryId ?? defaultCategoryId,
+      tagIds: overrides?.tagIds ?? [],
       sourceId: overrides?.sourceId ?? defaultSourceId,
       ...overrides,
     });
@@ -104,7 +99,7 @@ export const TransactionsScreen: React.FC = () => {
     if (!canManageTransactions) {
       Alert.alert(
         'Unavailable',
-        'Please ensure you have at least one category and one source before creating a transaction.'
+        'Please ensure you have at least one tag and one source before creating a transaction.'
       );
       return;
     }
@@ -120,7 +115,7 @@ export const TransactionsScreen: React.FC = () => {
     if (!canManageTransactions) {
       Alert.alert(
         'Unavailable',
-        'Please ensure you have at least one category and one source before updating a transaction.'
+        'Please ensure you have at least one tag and one source before updating a transaction.'
       );
       return;
     }
@@ -130,7 +125,7 @@ export const TransactionsScreen: React.FC = () => {
       amount: transaction.amount.toString(),
       date: transaction.date ? transaction.date.substring(0, 10) : new Date().toISOString().split('T')[0],
       type: transaction.type,
-      categoryId: String(transaction.categoryId),
+      tagIds: transaction.tagIds || [],
       sourceId: String(transaction.sourceId),
     });
     setEditModalVisible(true);
@@ -154,8 +149,8 @@ export const TransactionsScreen: React.FC = () => {
       Alert.alert('Validation Error', 'Date is required.');
       return false;
     }
-    if (!formData.categoryId) {
-      Alert.alert('Validation Error', 'Please select a category.');
+    if (!formData.tagIds || formData.tagIds.length === 0) {
+      Alert.alert('Validation Error', 'Please select at least one tag.');
       return false;
     }
     if (!formData.sourceId) {
@@ -177,7 +172,7 @@ export const TransactionsScreen: React.FC = () => {
         amount: Number(formData.amount),
         date: formData.date,
         type: formData.type,
-        categoryId: Number(formData.categoryId),
+        tagIds: formData.tagIds,
         sourceId: Number(formData.sourceId),
       });
       setTransactions(prev => [newTransaction, ...prev]);
@@ -201,7 +196,7 @@ export const TransactionsScreen: React.FC = () => {
         amount: Number(formData.amount),
         date: formData.date,
         type: formData.type,
-        categoryId: Number(formData.categoryId),
+        tagIds: formData.tagIds,
         sourceId: Number(formData.sourceId),
       });
       setTransactions(prev =>
@@ -220,9 +215,19 @@ export const TransactionsScreen: React.FC = () => {
   const getTypeLabel = (type: 'EXPENSE' | 'INCOME') =>
     type === 'EXPENSE' ? 'Expense' : 'Income';
 
-  const getCategoryLabel = (id: string) => {
-    const category = categories.find(c => c.id === Number(id));
-    return category ? category.name : 'Select category';
+  const toggleTagSelection = (tagId: number) => {
+    setFormData(prev => {
+      const currentTagIds = prev.tagIds || [];
+      if (currentTagIds.includes(tagId)) {
+        return { ...prev, tagIds: currentTagIds.filter(id => id !== tagId) };
+      } else {
+        return { ...prev, tagIds: [...currentTagIds, tagId] };
+      }
+    });
+  };
+
+  const isTagSelected = (tagId: number) => {
+    return formData.tagIds.includes(tagId);
   };
 
   const getSourceLabel = (id: string) => {
@@ -247,24 +252,6 @@ export const TransactionsScreen: React.FC = () => {
     );
   };
 
-  const openCategorySelectorIOS = (onSelect: (value: string) => void) => {
-    if (categories.length === 0) {
-      Alert.alert('No Categories', 'Please create a category first.');
-      return;
-    }
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: 'Category',
-        options: [...categories.map(c => c.name), 'Cancel'],
-        cancelButtonIndex: categories.length,
-      },
-      (selectedIndex) => {
-        if (selectedIndex >= 0 && selectedIndex < categories.length) {
-          onSelect(String(categories[selectedIndex].id));
-        }
-      }
-    );
-  };
 
   const openSourceSelectorIOS = () => {
     if (sources.length === 0) {
@@ -349,47 +336,69 @@ export const TransactionsScreen: React.FC = () => {
             </View>
 
             <View style={styles.pickerGroup}>
-              <Text style={styles.pickerLabel}>Category</Text>
-              {isIOS ? (
-                <TouchableOpacity
-                  style={styles.iosPickerField}
-                  onPress={() =>
-                    openCategorySelectorIOS((value) =>
-                      setFormData(prev => ({ ...prev, categoryId: value }))
-                    )
-                  }
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.iosPickerValue,
-                      !formData.categoryId && styles.iosPickerPlaceholder,
-                    ]}
-                  >
-                    {formData.categoryId
-                      ? getCategoryLabel(formData.categoryId)
-                      : categories.length === 0
-                        ? 'No categories available'
-                        : 'Select category'}
-                  </Text>
-                </TouchableOpacity>
+              <Text style={styles.pickerLabel}>Tags {formData.tagIds.length > 0 && `(${formData.tagIds.length} selected)`}</Text>
+              {tags.length === 0 ? (
+                <Text style={styles.helperText}>No tags available. Please create tags first.</Text>
               ) : (
-                <View style={styles.pickerWrapper}>
-                  <Picker
-                    selectedValue={formData.categoryId || defaultCategoryId}
-                    onValueChange={(value) =>
-                      setFormData(prev => ({ ...prev, categoryId: String(value) }))
-                    }
-                    style={styles.picker}
-                  >
-                    {categories.length === 0 ? (
-                      <Picker.Item label="No categories available" value="" enabled={false} />
-                    ) : (
-                      categories.map(category => (
-                        <Picker.Item key={category.id} label={category.name} value={String(category.id)} />
-                      ))
-                    )}
-                  </Picker>
+                <View style={styles.tagsContainer}>
+                  {favoriteTags.length > 0 && (
+                    <>
+                      <Text style={styles.tagsSectionLabel}>⭐ Favorites</Text>
+                      <View style={styles.tagsRow}>
+                        {favoriteTags
+                          .filter(t => t.type === formData.type)
+                          .map(tag => (
+                            <TouchableOpacity
+                              key={tag.id}
+                              style={[
+                                styles.tagChip,
+                                isTagSelected(tag.id) && { backgroundColor: tag.color, borderColor: tag.color },
+                                !isTagSelected(tag.id) && { borderColor: tag.color },
+                              ]}
+                              onPress={() => toggleTagSelection(tag.id)}
+                            >
+                              <Text style={styles.tagIcon}>{tag.icon}</Text>
+                              <Text
+                                style={[
+                                  styles.tagName,
+                                  isTagSelected(tag.id) && styles.tagNameSelected,
+                                ]}
+                              >
+                                {tag.name}
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                      </View>
+                    </>
+                  )}
+                  <Text style={styles.tagsSectionLabel}>
+                    {formData.type === 'EXPENSE' ? 'Expense' : 'Income'} Tags
+                  </Text>
+                  <View style={styles.tagsRow}>
+                    {tags
+                      .filter(t => t.type === formData.type && !favoriteTags.some(ft => ft.id === t.id))
+                      .map(tag => (
+                        <TouchableOpacity
+                          key={tag.id}
+                          style={[
+                            styles.tagChip,
+                            isTagSelected(tag.id) && { backgroundColor: tag.color, borderColor: tag.color },
+                            !isTagSelected(tag.id) && { borderColor: tag.color },
+                          ]}
+                          onPress={() => toggleTagSelection(tag.id)}
+                        >
+                          <Text style={styles.tagIcon}>{tag.icon}</Text>
+                          <Text
+                            style={[
+                              styles.tagName,
+                              isTagSelected(tag.id) && styles.tagNameSelected,
+                            ]}
+                          >
+                            {tag.name}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                  </View>
                 </View>
               )}
             </View>
@@ -507,27 +516,27 @@ export const TransactionsScreen: React.FC = () => {
         {!canManageTransactions && (
           <View style={styles.helperContainer}>
             <Text style={styles.helperText}>
-              Add at least one category and one source before creating transactions.
+              Add at least one tag and one source before creating transactions.
             </Text>
           </View>
         )}
-        {favoriteCategories.length > 0 && (
+        {favoriteTags.length > 0 && (
           <Card>
-            <Text style={styles.favoritesTitle}>⭐ Favorite Categories</Text>
+            <Text style={styles.favoritesTitle}>⭐ Favorite Tags</Text>
             <View style={styles.favoritesContainer}>
-              {favoriteCategories.map((category) => (
+              {favoriteTags.map((tag) => (
                 <TouchableOpacity
-                  key={category.id}
-                  style={[styles.favoriteChip, { borderColor: category.color }]}
+                  key={tag.id}
+                  style={[styles.favoriteChip, { borderColor: tag.color }]}
                   onPress={() => {
-                    setFormData(prev => ({ ...prev, categoryId: String(category.id) }));
+                    toggleTagSelection(tag.id);
                     if (!isCreateModalVisible) {
                       openCreateModal();
                     }
                   }}
                 >
-                  <Text style={styles.favoriteIcon}>{category.icon}</Text>
-                  <Text style={styles.favoriteName}>{category.name}</Text>
+                  <Text style={styles.favoriteIcon}>{tag.icon}</Text>
+                  <Text style={styles.favoriteName}>{tag.name}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -540,7 +549,7 @@ export const TransactionsScreen: React.FC = () => {
           </Card>
         ) : (
           transactions.map((transaction) => {
-            const category = categories.find(c => c.id === transaction.categoryId);
+            const transactionTags = tags.filter(t => transaction.tagIds.includes(t.id));
             const source = sources.find(s => s.id === transaction.sourceId);
             const isWeb = Platform.OS === 'web';
             return (
@@ -556,8 +565,21 @@ export const TransactionsScreen: React.FC = () => {
                         {transaction.description}
                       </Text>
                       <Text style={styles.transactionMeta}>
-                        {category?.name || 'Unknown'} • {new Date(transaction.date).toLocaleDateString()}
+                        {new Date(transaction.date).toLocaleDateString()}
                       </Text>
+                      {transactionTags.length > 0 && (
+                        <View style={styles.transactionTagsContainer}>
+                          {transactionTags.map(tag => (
+                            <View
+                              key={tag.id}
+                              style={[styles.transactionTagChip, { borderColor: tag.color }]}
+                            >
+                              <Text style={styles.transactionTagIcon}>{tag.icon}</Text>
+                              <Text style={styles.transactionTagName}>{tag.name}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
                       <View style={styles.sourceBadge}>
                         <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
                         <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
@@ -804,5 +826,70 @@ const styles = StyleSheet.create({
   modalButton: {
     flex: 1,
     marginHorizontal: 4,
+  },
+  tagsContainer: {
+    marginTop: 8,
+  },
+  tagsSectionLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6b7280',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 8,
+  },
+  tagChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 2,
+    backgroundColor: '#ffffff',
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  tagIcon: {
+    fontSize: 14,
+    marginRight: 6,
+  },
+  tagName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
+  },
+  tagNameSelected: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  transactionTagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  transactionTagChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    backgroundColor: '#f9fafb',
+    marginRight: 6,
+    marginBottom: 4,
+  },
+  transactionTagIcon: {
+    fontSize: 12,
+    marginRight: 4,
+  },
+  transactionTagName: {
+    fontSize: 12,
+    color: '#374151',
+    fontWeight: '500',
   },
 });
