@@ -28,6 +28,8 @@ export const TransactionsScreen: React.FC = () => {
   const [isEditModalVisible, setEditModalVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedTagFilters, setSelectedTagFilters] = useState<number[]>([]);
+  const [selectedSourceFilters, setSelectedSourceFilters] = useState<number[]>([]);
   const isIOS = Platform.OS === 'ios';
 
   type TransactionFormState = {
@@ -503,6 +505,36 @@ export const TransactionsScreen: React.FC = () => {
     );
   };
 
+  const toggleTagFilter = (tagId: number) => {
+    setSelectedTagFilters(prev => {
+      if (prev.includes(tagId)) {
+        return prev.filter(id => id !== tagId);
+      } else {
+        return [...prev, tagId];
+      }
+    });
+  };
+
+  const toggleSourceFilter = (sourceId: number) => {
+    setSelectedSourceFilters(prev => {
+      if (prev.includes(sourceId)) {
+        return prev.filter(id => id !== sourceId);
+      } else {
+        return [...prev, sourceId];
+      }
+    });
+  };
+
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter(transaction => {
+      const matchesTagFilter = selectedTagFilters.length === 0 || 
+        transaction.tagIds.some(id => selectedTagFilters.includes(id));
+      const matchesSourceFilter = selectedSourceFilters.length === 0 || 
+        selectedSourceFilters.includes(transaction.sourceId);
+      return matchesTagFilter && matchesSourceFilter;
+    });
+  }, [transactions, selectedTagFilters, selectedSourceFilters]);
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -554,25 +586,79 @@ export const TransactionsScreen: React.FC = () => {
             </View>
           </Card>
         )}
-        {transactions.length === 0 ? (
+        {selectedTagFilters.length > 0 && (
           <Card>
-            <Text style={styles.emptyText}>No transactions yet</Text>
-            <Text style={styles.emptySubtext}>Add your first transaction to get started</Text>
+            <Text style={styles.favoritesTitle}>Tag Filters</Text>
+            <View style={styles.tagsContainer}>
+              <View style={styles.tagsRow}>
+                {selectedTagFilters.map(tagId => {
+                  const tag = tags.find(t => t.id === tagId);
+                  if (!tag) return null;
+                  return (
+                    <TouchableOpacity
+                      key={tag.id}
+                      style={[styles.tagChip, { borderColor: tag.color }]}
+                      onPress={() => toggleTagFilter(tag.id)}
+                    >
+                      <Text style={styles.tagIcon}>{tag.icon}</Text>
+                      <Text style={styles.tagName}>{tag.name}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </Card>
+        )}
+        {selectedSourceFilters.length > 0 && (
+          <Card>
+            <Text style={styles.favoritesTitle}>Source Filters</Text>
+            <View style={styles.tagsContainer}>
+              <View style={styles.tagsRow}>
+                {selectedSourceFilters.map(sourceId => {
+                  const source = sources.find(s => s.id === sourceId);
+                  if (!source) return null;
+                  return (
+                    <TouchableOpacity
+                      key={source.id}
+                      style={[styles.sourceFilterChip]}
+                      onPress={() => toggleSourceFilter(source.id)}
+                    >
+                      <Text style={styles.sourceFilterIcon}>{source.icon || '💳'}</Text>
+                      <Text style={styles.sourceFilterName}>{source.name}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </Card>
+        )}
+        {filteredTransactions.length === 0 ? (
+          <Card>
+            <Text style={styles.emptyText}>
+              {transactions.length === 0 
+                ? 'No transactions yet' 
+                : 'No transactions match the selected filters'}
+            </Text>
+            <Text style={styles.emptySubtext}>
+              {transactions.length === 0 
+                ? 'Add your first transaction to get started' 
+                : 'Try adjusting your filters'}
+            </Text>
           </Card>
         ) : (
-          transactions.map((transaction) => {
+          filteredTransactions.map((transaction) => {
             const transactionTags = tags.filter(t => transaction.tagIds.includes(t.id));
             const source = sources.find(s => s.id === transaction.sourceId);
             const isWeb = Platform.OS === 'web';
             return (
               <Card key={transaction.id}>
                 <View style={isWeb ? styles.transactionRow : styles.transactionColumn}>
-                  <TouchableOpacity
-                    style={[styles.transactionHeader, isWeb && styles.transactionHeaderWeb]}
-                    onPress={() => openEditModal(transaction)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.transactionInfo}>
+                  <View style={[styles.transactionHeader, isWeb && styles.transactionHeaderWeb]}>
+                    <TouchableOpacity
+                      style={styles.transactionInfo}
+                      onPress={() => openEditModal(transaction)}
+                      activeOpacity={0.7}
+                    >
                       <Text style={styles.transactionTitle}>
                         {transaction.title}
                       </Text>
@@ -584,40 +670,81 @@ export const TransactionsScreen: React.FC = () => {
                       <Text style={styles.transactionMeta}>
                         {new Date(transaction.date).toLocaleDateString()}
                       </Text>
-                      {transactionTags.length > 0 && (
+                      {isWeb && transactionTags.length > 0 && (
                         <View style={styles.transactionTagsContainer}>
                           {transactionTags.map(tag => (
-                            <View
+                            <TouchableOpacity
                               key={tag.id}
                               style={[styles.transactionTagChip, { borderColor: tag.color }]}
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                toggleTagFilter(tag.id);
+                              }}
+                              activeOpacity={0.7}
                             >
                               <Text style={styles.transactionTagIcon}>{tag.icon}</Text>
                               <Text style={styles.transactionTagName}>{tag.name}</Text>
-                            </View>
+                            </TouchableOpacity>
                           ))}
                         </View>
                       )}
-                      <View style={styles.sourceBadge}>
-                        <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
-                        <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
-                      </View>
+                      {isWeb && (
+                        <TouchableOpacity
+                          style={styles.sourceBadge}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            if (source) toggleSourceFilter(source.id);
+                          }}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
+                          <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
+                        </TouchableOpacity>
+                      )}
+                    </TouchableOpacity>
+                    <View style={styles.transactionRightSection}>
+                      <Text
+                        style={[
+                          styles.transactionAmount,
+                          transaction.type === 'INCOME' ? styles.incomeText : styles.expenseText,
+                        ]}
+                      >
+                        {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.deleteButtonInline}
+                        onPress={() => handleDelete(transaction.id)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.deleteButtonText}>Delete</Text>
+                      </TouchableOpacity>
                     </View>
-                    <Text
-                      style={[
-                        styles.transactionAmount,
-                        transaction.type === 'INCOME' ? styles.incomeText : styles.expenseText,
-                      ]}
-                    >
-                      {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
-                    </Text>
-                  </TouchableOpacity>
-                  <View style={isWeb ? styles.deleteButtonWeb : styles.deleteButtonMobile}>
-                    <Button
-                      title="Delete"
-                      onPress={() => handleDelete(transaction.id)}
-                      variant="danger"
-                    />
                   </View>
+                  {!isWeb && transactionTags.length > 0 && (
+                    <View style={styles.transactionTagsContainer}>
+                      {transactionTags.map(tag => (
+                        <TouchableOpacity
+                          key={tag.id}
+                          style={[styles.transactionTagChip, { borderColor: tag.color }]}
+                          onPress={() => toggleTagFilter(tag.id)}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.transactionTagIcon}>{tag.icon}</Text>
+                          <Text style={styles.transactionTagName}>{tag.name}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                  {!isWeb && (
+                    <TouchableOpacity
+                      style={styles.sourceBadge}
+                      onPress={() => source && toggleSourceFilter(source.id)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
+                      <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               </Card>
             );
@@ -664,8 +791,8 @@ const styles = StyleSheet.create({
   transactionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
+    alignItems: 'flex-start',
+    marginBottom: 8,
   },
   transactionHeaderWeb: {
     flex: 1,
@@ -675,7 +802,24 @@ const styles = StyleSheet.create({
   transactionInfo: {
     flex: 1,
     minWidth: 0,
-    marginRight: Platform.OS === 'web' ? 0 : 8,
+    marginRight: Platform.OS === 'web' ? 16 : 8,
+  },
+  transactionRightSection: {
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
+  },
+  deleteButtonInline: {
+    marginTop: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    backgroundColor: '#ef4444',
+    borderRadius: 4,
+  },
+  deleteButtonText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '600',
   },
   deleteButtonWeb: {
     alignSelf: 'center',
@@ -702,7 +846,6 @@ const styles = StyleSheet.create({
   transactionAmount: {
     fontSize: Platform.OS === 'web' ? 20 : 18,
     fontWeight: 'bold',
-    marginLeft: Platform.OS === 'web' ? 16 : 8,
     flexShrink: 0,
   },
   incomeText: {
@@ -917,6 +1060,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#374151',
     fontWeight: '500',
+  },
+  sourceFilterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#10b981',
+    backgroundColor: '#ffffff',
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  sourceFilterIcon: {
+    fontSize: 14,
+    marginRight: 6,
+  },
+  sourceFilterName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
   },
 });
 
