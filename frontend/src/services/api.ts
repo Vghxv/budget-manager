@@ -429,8 +429,9 @@ export const reportsApi = {
         // Skip transactions with no tags
         if (!t.tagIds || t.tagIds.length === 0) return;
         
-        // Handle multi-tag transactions - divide amount equally among tags
+        // Handle multi-tag transactions - divide amount and count equally among tags
         const amountPerTag = t.amount / t.tagIds.length;
+        const countPerTag = 1 / t.tagIds.length;
         
         t.tagIds.forEach(tagId => {
           const tag = mockTags.find(tg => tg.id === tagId && tg.userId === userId);
@@ -449,7 +450,7 @@ export const reportsApi = {
           }
           
           report[key].totalAmount += amountPerTag;
-          report[key].transactionCount += 1;
+          report[key].transactionCount += countPerTag;
         });
       });
       
