@@ -3,8 +3,10 @@ package cz.cvut.fit.expensetracker.controller;
 import cz.cvut.fit.expensetracker.dto.TagTemplateResponse;
 import cz.cvut.fit.expensetracker.entity.Tag;
 import cz.cvut.fit.expensetracker.service.TagTemplateService;
+import cz.cvut.fit.expensetracker.service.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -17,12 +19,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(TagTemplateController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class TagTemplateControllerTest {
     @Autowired
     private MockMvc mockMvc;
     
     @MockBean
     private TagTemplateService tagTemplateService;
+    
+    @MockBean
+    private JwtService jwtService;
     
     @Test
     void testGetAllTemplates_Success() throws Exception {

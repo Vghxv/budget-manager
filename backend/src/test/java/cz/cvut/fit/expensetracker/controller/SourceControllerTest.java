@@ -2,13 +2,19 @@ package cz.cvut.fit.expensetracker.controller;
 
 import cz.cvut.fit.expensetracker.dto.SourceRequest;
 import cz.cvut.fit.expensetracker.dto.SourceResponse;
+import cz.cvut.fit.expensetracker.security.UserPrincipal;
 import cz.cvut.fit.expensetracker.service.SourceService;
+import cz.cvut.fit.expensetracker.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
@@ -21,6 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(SourceController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class SourceControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -31,8 +38,20 @@ class SourceControllerTest {
     @MockBean
     private UserArgumentResolver userArgumentResolver;
     
+    @MockBean
+    private JwtService jwtService;
+    
     @Autowired
     private ObjectMapper objectMapper;
+    
+    @BeforeEach
+    void setUp() {
+        // Set up authentication with UserPrincipal for @CurrentUser annotation
+        UserPrincipal userPrincipal = new UserPrincipal(1L, "testuser");
+        UsernamePasswordAuthenticationToken authentication = 
+            new UsernamePasswordAuthenticationToken(userPrincipal, null, null);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
     
     @Test
     void testGetAllSources_Success() throws Exception {
@@ -42,8 +61,7 @@ class SourceControllerTest {
         
         when(sourceService.getAllSources(1L)).thenReturn(sources);
         
-        mockMvc.perform(get("/api/sources")
-                .requestAttr("userId", 1L))
+        mockMvc.perform(get("/api/sources"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].name").value("Debit Card"))
@@ -55,8 +73,7 @@ class SourceControllerTest {
         SourceResponse source = new SourceResponse(1L, 1L, "Debit Card", "card", "#3498DB", LocalDateTime.now());
         when(sourceService.getSourceById(1L, 1L)).thenReturn(source);
         
-        mockMvc.perform(get("/api/sources/1")
-                .requestAttr("userId", 1L))
+        mockMvc.perform(get("/api/sources/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value("Debit Card"));
@@ -74,8 +91,7 @@ class SourceControllerTest {
         
         mockMvc.perform(post("/api/sources")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-                .requestAttr("userId", 1L))
+                .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Credit Card"))
                 .andExpect(jsonPath("$.icon").value("credit-card"));
@@ -85,6 +101,7 @@ class SourceControllerTest {
     void testUpdateSource_Success() throws Exception {
         SourceRequest request = new SourceRequest();
         request.setName("Updated Card");
+        request.setIcon("card");
         request.setColor("#FF0000");
         
         SourceResponse response = new SourceResponse(1L, 1L, "Updated Card", "card", "#FF0000", LocalDateTime.now());
@@ -92,8 +109,7 @@ class SourceControllerTest {
         
         mockMvc.perform(put("/api/sources/1")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-                .requestAttr("userId", 1L))
+                .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated Card"));
     }
@@ -102,8 +118,7 @@ class SourceControllerTest {
     void testDeleteSource_Success() throws Exception {
         doNothing().when(sourceService).deleteSource(1L, 1L);
         
-        mockMvc.perform(delete("/api/sources/1")
-                .requestAttr("userId", 1L))
+        mockMvc.perform(delete("/api/sources/1"))
                 .andExpect(status().isNoContent());
         
         verify(sourceService).deleteSource(1L, 1L);

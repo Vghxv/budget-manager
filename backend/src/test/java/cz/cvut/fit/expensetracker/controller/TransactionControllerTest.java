@@ -4,9 +4,15 @@ import cz.cvut.fit.expensetracker.dto.TransactionRequest;
 import cz.cvut.fit.expensetracker.dto.TransactionResponse;
 import cz.cvut.fit.expensetracker.entity.Transaction;
 import cz.cvut.fit.expensetracker.service.TransactionService;
+import cz.cvut.fit.expensetracker.service.JwtService;
+import cz.cvut.fit.expensetracker.security.UserPrincipal;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -23,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(TransactionController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class TransactionControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -33,8 +40,20 @@ class TransactionControllerTest {
     @MockBean
     private UserArgumentResolver userArgumentResolver;
     
+    @MockBean
+    private JwtService jwtService;
+    
     @Autowired
     private ObjectMapper objectMapper;
+    
+    @BeforeEach
+    void setUp() {
+        // Set up authentication with UserPrincipal for @CurrentUser annotation
+        UserPrincipal userPrincipal = new UserPrincipal(1L, "testuser");
+        UsernamePasswordAuthenticationToken authentication = 
+            new UsernamePasswordAuthenticationToken(userPrincipal, null, null);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
     
     @Test
     void testGetAllTransactions_Success() throws Exception {
@@ -47,8 +66,7 @@ class TransactionControllerTest {
         when(transactionService.getAllTransactions(eq(1L), isNull(), isNull(), isNull()))
                 .thenReturn(transactions);
         
-        mockMvc.perform(get("/api/transactions")
-                .requestAttr("userId", 1L))
+        mockMvc.perform(get("/api/transactions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].title").value("Groceries"));
@@ -64,8 +82,7 @@ class TransactionControllerTest {
         
         mockMvc.perform(get("/api/transactions")
                 .param("startDate", "2024-01-01")
-                .param("endDate", "2024-01-31")
-                .requestAttr("userId", 1L))
+                .param("endDate", "2024-01-31"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
@@ -79,8 +96,7 @@ class TransactionControllerTest {
                 .thenReturn(Arrays.asList(t1));
         
         mockMvc.perform(get("/api/transactions")
-                .param("tagIds", "1,2")
-                .requestAttr("userId", 1L))
+                .param("tagIds", "1,2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
@@ -92,8 +108,7 @@ class TransactionControllerTest {
         
         when(transactionService.getTransactionById(1L, 1L)).thenReturn(transaction);
         
-        mockMvc.perform(get("/api/transactions/1")
-                .requestAttr("userId", 1L))
+        mockMvc.perform(get("/api/transactions/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.title").value("Groceries"));
@@ -118,8 +133,7 @@ class TransactionControllerTest {
         
         mockMvc.perform(post("/api/transactions")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-                .requestAttr("userId", 1L))
+                .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Shopping"));
     }
@@ -127,8 +141,13 @@ class TransactionControllerTest {
     @Test
     void testUpdateTransaction_Success() throws Exception {
         TransactionRequest request = new TransactionRequest();
+        request.setSourceId(1L);
+        request.setTagIds(Arrays.asList(1L));
         request.setAmount(new BigDecimal("55.00"));
         request.setTitle("Updated");
+        request.setDescription("Updated description");
+        request.setDate(LocalDate.now());
+        request.setType(Transaction.TransactionType.EXPENSE);
         
         TransactionResponse response = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
                 new BigDecimal("55.00"), "Updated", "Description", LocalDate.now(), Transaction.TransactionType.EXPENSE);
@@ -138,8 +157,7 @@ class TransactionControllerTest {
         
         mockMvc.perform(put("/api/transactions/1")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-                .requestAttr("userId", 1L))
+                .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated"));
     }
@@ -148,8 +166,7 @@ class TransactionControllerTest {
     void testDeleteTransaction_Success() throws Exception {
         doNothing().when(transactionService).deleteTransaction(1L, 1L);
         
-        mockMvc.perform(delete("/api/transactions/1")
-                .requestAttr("userId", 1L))
+        mockMvc.perform(delete("/api/transactions/1"))
                 .andExpect(status().isNoContent());
         
         verify(transactionService).deleteTransaction(1L, 1L);

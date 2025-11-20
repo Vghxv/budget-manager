@@ -4,9 +4,11 @@ import cz.cvut.fit.expensetracker.dto.TagRequest;
 import cz.cvut.fit.expensetracker.dto.TagResponse;
 import cz.cvut.fit.expensetracker.entity.Tag;
 import cz.cvut.fit.expensetracker.service.TagService;
+import cz.cvut.fit.expensetracker.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -22,12 +24,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(TagController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class TagControllerTest {
     @Autowired
     private MockMvc mockMvc;
     
     @MockBean
     private TagService tagService;
+    
+    @MockBean
+    private JwtService jwtService;
     
     @Autowired
     private ObjectMapper objectMapper;
@@ -126,7 +132,9 @@ class TagControllerTest {
     void testUpdateTag_Success() throws Exception {
         TagRequest request = new TagRequest();
         request.setName("Updated Tag");
+        request.setType(Tag.TagType.EXPENSE);
         request.setColor("#FF0000");
+        request.setIcon("cart");
         
         TagResponse response = new TagResponse(1L, 1L, "Updated Tag", Tag.TagType.EXPENSE, "#FF0000", "cart", LocalDateTime.now());
         when(tagService.updateTag(eq(1L), eq(1L), any(TagRequest.class))).thenReturn(response);
@@ -144,6 +152,9 @@ class TagControllerTest {
     void testUpdateTag_NotFound() throws Exception {
         TagRequest request = new TagRequest();
         request.setName("Updated");
+        request.setType(Tag.TagType.EXPENSE);
+        request.setColor("#FF0000");
+        request.setIcon("cart");
         
         when(tagService.updateTag(eq(1L), eq(999L), any(TagRequest.class)))
                 .thenThrow(new IllegalArgumentException("Tag not found"));

@@ -3,8 +3,14 @@ package cz.cvut.fit.expensetracker.controller;
 import cz.cvut.fit.expensetracker.dto.MonthlySpendingReport;
 import cz.cvut.fit.expensetracker.dto.SpendingBySource;
 import cz.cvut.fit.expensetracker.service.ReportService;
+import cz.cvut.fit.expensetracker.service.JwtService;
+import cz.cvut.fit.expensetracker.security.UserPrincipal;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ReportController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class ReportControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -28,6 +35,18 @@ class ReportControllerTest {
     
     @MockBean
     private UserArgumentResolver userArgumentResolver;
+    
+    @MockBean
+    private JwtService jwtService;
+    
+    @BeforeEach
+    void setUp() {
+        // Set up authentication with UserPrincipal for @CurrentUser annotation
+        UserPrincipal userPrincipal = new UserPrincipal(1L, "testuser");
+        UsernamePasswordAuthenticationToken authentication = 
+            new UsernamePasswordAuthenticationToken(userPrincipal, null, null);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
     
     @Test
     void testGetMonthlySpending_Success() throws Exception {
@@ -40,8 +59,7 @@ class ReportControllerTest {
         when(reportService.getMonthlySpending(1L, "2024-01")).thenReturn(reports);
         
         mockMvc.perform(get("/api/reports/monthly-spending")
-                .param("month", "2024-01")
-                .requestAttr("userId", 1L))
+                .param("month", "2024-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].tagNames[0]").value("Groceries"))
@@ -59,8 +77,7 @@ class ReportControllerTest {
         when(reportService.getSpendingBySource(1L, "2024-01")).thenReturn(spendings);
         
         mockMvc.perform(get("/api/reports/spending-by-source")
-                .param("month", "2024-01")
-                .requestAttr("userId", 1L))
+                .param("month", "2024-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].sourceName").value("Debit Card"))

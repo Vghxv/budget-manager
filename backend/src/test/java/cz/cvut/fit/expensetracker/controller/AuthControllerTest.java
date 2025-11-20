@@ -3,9 +3,11 @@ package cz.cvut.fit.expensetracker.controller;
 import cz.cvut.fit.expensetracker.dto.LoginRequest;
 import cz.cvut.fit.expensetracker.dto.LoginResponse;
 import cz.cvut.fit.expensetracker.service.UserService;
+import cz.cvut.fit.expensetracker.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -17,12 +19,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AuthController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class AuthControllerTest {
     @Autowired
     private MockMvc mockMvc;
     
     @MockBean
     private UserService userService;
+    
+    @MockBean
+    private JwtService jwtService;
+    
     
     @Autowired
     private ObjectMapper objectMapper;
