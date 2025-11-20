@@ -426,7 +426,12 @@ export const reportsApi = {
         const source = mockSources.find(s => s.id === t.sourceId);
         const sourceName = source?.name || 'Unknown';
         
-        // Handle multi-tag transactions - create entry for each tag
+        // Skip transactions with no tags
+        if (!t.tagIds || t.tagIds.length === 0) return;
+        
+        // Handle multi-tag transactions - divide amount equally among tags
+        const amountPerTag = t.amount / t.tagIds.length;
+        
         t.tagIds.forEach(tagId => {
           const tag = mockTags.find(tg => tg.id === tagId && tg.userId === userId);
           if (!tag) return;
@@ -443,7 +448,7 @@ export const reportsApi = {
             };
           }
           
-          report[key].totalAmount += t.amount;
+          report[key].totalAmount += amountPerTag;
           report[key].transactionCount += 1;
         });
       });
