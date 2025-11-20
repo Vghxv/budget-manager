@@ -102,11 +102,9 @@ export const SourcesScreen: React.FC = () => {
     try {
       setSubmitting(true);
       const newSource = await sourceApi.create({
-        userId: user.id,
         name: formData.name.trim(),
         icon: formData.icon.trim(),
         color: formData.color.trim(),
-        createdAt: new Date().toISOString(),
       });
       setSources(prev => [newSource, ...prev]);
       closeCreateModal();

@@ -153,7 +153,6 @@ export const TransactionsScreen: React.FC = () => {
     try {
       setSubmitting(true);
       const newTransaction = await transactionApi.create({
-        userId: user.id,
         title: formData.title.trim(),
         description: formData.description.trim(),
         amount: Number(formData.amount),

@@ -33,7 +33,7 @@ export const setAuthToken = (token: string | null) => {
 };
 
 // Helper to check if we should use mock data
-const useMockData = true; // Set to false to use real backend
+const useMockData = false; // Set to false to use real backend
 
 // Simulate network delay for mock requests
 const mockDelay = (ms: number = 300) =>
@@ -213,7 +213,7 @@ export const transactionApi = {
       
       return filtered.map(t => ({ ...t }));
     }
-    const response = await api.get<Transaction[]>('/transactions', { params: { userId, ...params } });
+    const response = await api.get<Transaction[]>('/transactions', { params });
     return response.data;
   },
   
@@ -230,7 +230,7 @@ export const transactionApi = {
     return response.data;
   },
   
-  create: async (transaction: Omit<Transaction, 'id'>) => {
+  create: async (transaction: Omit<Transaction, 'id' | 'userId'>) => {
     if (useMockData) {
       await mockDelay();
       const newId = Math.max(...mockTransactions.map(t => t.id), 0) + 1;
@@ -276,7 +276,7 @@ export const sourceApi = {
       await mockDelay();
       return mockSources.filter(s => s.userId === userId).map(s => ({ ...s }));
     }
-    const response = await api.get<Source[]>('/sources', { params: { userId } });
+    const response = await api.get<Source[]>('/sources');
     return response.data;
   },
   
@@ -293,7 +293,7 @@ export const sourceApi = {
     return response.data;
   },
   
-  create: async (source: Omit<Source, 'id'>) => {
+  create: async (source: Omit<Source, 'id' | 'userId' | 'createdAt'>) => {
     if (useMockData) {
       await mockDelay();
       const newId = Math.max(...mockSources.map(s => s.id), 0) + 1;
@@ -458,7 +458,7 @@ export const reportsApi = {
     }
     const response = await api.get<MonthlySpendingReport[]>(
       `/reports/monthly-spending`,
-      { params: { userId, month } }
+      { params: { month } }
     );
     return response.data;
   },
@@ -503,7 +503,7 @@ export const reportsApi = {
     }
     const response = await api.get<SpendingBySource[]>(
       `/reports/spending-by-source`,
-      { params: { userId, month } }
+      { params: { month } }
     );
     return response.data;
   },
@@ -560,7 +560,7 @@ export const reportsApi = {
     }
     const response = await api.get<SpendingTrend[]>(
       `/statistics/spending-trends`,
-      { params: { userId, months } }
+      { params: { months } }
     );
     return response.data;
   },
