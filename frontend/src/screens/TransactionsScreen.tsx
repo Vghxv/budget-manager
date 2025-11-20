@@ -86,12 +86,12 @@ export const TransactionsScreen: React.FC = () => {
     });
   };
 
-  const openCreateModal = () => {
+  const openCreateModal = (initialTagIds?: number[]) => {
     if (!canManageTransactions) {
       window.alert('Unavailable: Please ensure you have at least one tag and one source before creating a transaction.');
       return;
     }
-    resetForm();
+    resetForm({ tagIds: initialTagIds ?? [] });
     setCreateModalVisible(true);
   };
 
@@ -494,9 +494,10 @@ export const TransactionsScreen: React.FC = () => {
                   key={tag.id}
                   type="button"
                   onClick={() => {
-                    toggleTagSelection(tag.id);
                     if (!isCreateModalVisible) {
-                      openCreateModal();
+                      openCreateModal([tag.id]);
+                    } else {
+                      toggleTagSelection(tag.id);
                     }
                   }}
                   className="flex items-center py-2 px-3 rounded-full border-2 bg-white"
