@@ -1,0 +1,157 @@
+package cz.cvut.fit.expensetracker.controller;
+
+import cz.cvut.fit.expensetracker.dto.TransactionRequest;
+import cz.cvut.fit.expensetracker.dto.TransactionResponse;
+import cz.cvut.fit.expensetracker.entity.Transaction;
+import cz.cvut.fit.expensetracker.service.TransactionService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(TransactionController.class)
+class TransactionControllerTest {
+    @Autowired
+    private MockMvc mockMvc;
+    
+    @MockBean
+    private TransactionService transactionService;
+    
+    @MockBean
+    private UserArgumentResolver userArgumentResolver;
+    
+    @Autowired
+    private ObjectMapper objectMapper;
+    
+    @Test
+    void testGetAllTransactions_Success() throws Exception {
+        TransactionResponse t1 = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
+                new BigDecimal("50.00"), "Groceries", "Weekly shopping", LocalDate.now(), Transaction.TransactionType.EXPENSE);
+        TransactionResponse t2 = new TransactionResponse(2L, 1L, Arrays.asList(2L), 1L, 
+                new BigDecimal("100.00"), "Salary", "Monthly salary", LocalDate.now(), Transaction.TransactionType.INCOME);
+        List<TransactionResponse> transactions = Arrays.asList(t1, t2);
+        
+        when(transactionService.getAllTransactions(eq(1L), isNull(), isNull(), isNull()))
+                .thenReturn(transactions);
+        
+        mockMvc.perform(get("/api/transactions")
+                .requestAttr("userId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("Groceries"));
+    }
+    
+    @Test
+    void testGetTransactionsWithDateFilter() throws Exception {
+        TransactionResponse t1 = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
+                new BigDecimal("50.00"), "Groceries", "Weekly shopping", LocalDate.of(2024, 1, 15), Transaction.TransactionType.EXPENSE);
+        
+        when(transactionService.getAllTransactions(eq(1L), any(LocalDate.class), any(LocalDate.class), isNull()))
+                .thenReturn(Arrays.asList(t1));
+        
+        mockMvc.perform(get("/api/transactions")
+                .param("startDate", "2024-01-01")
+                .param("endDate", "2024-01-31")
+                .requestAttr("userId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+    
+    @Test
+    void testGetTransactionsWithTagFilter() throws Exception {
+        TransactionResponse t1 = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
+                new BigDecimal("50.00"), "Groceries", "Weekly shopping", LocalDate.now(), Transaction.TransactionType.EXPENSE);
+        
+        when(transactionService.getAllTransactions(eq(1L), isNull(), isNull(), anyList()))
+                .thenReturn(Arrays.asList(t1));
+        
+        mockMvc.perform(get("/api/transactions")
+                .param("tagIds", "1,2")
+                .requestAttr("userId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+    
+    @Test
+    void testGetTransactionById_Success() throws Exception {
+        TransactionResponse transaction = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
+                new BigDecimal("50.00"), "Groceries", "Weekly shopping", LocalDate.now(), Transaction.TransactionType.EXPENSE);
+        
+        when(transactionService.getTransactionById(1L, 1L)).thenReturn(transaction);
+        
+        mockMvc.perform(get("/api/transactions/1")
+                .requestAttr("userId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.title").value("Groceries"));
+    }
+    
+    @Test
+    void testCreateTransaction_Success() throws Exception {
+        TransactionRequest request = new TransactionRequest();
+        request.setSourceId(1L);
+        request.setTagIds(Arrays.asList(1L, 2L));
+        request.setAmount(new BigDecimal("45.50"));
+        request.setTitle("Shopping");
+        request.setDescription("Supermarket");
+        request.setDate(LocalDate.now());
+        request.setType(Transaction.TransactionType.EXPENSE);
+        
+        TransactionResponse response = new TransactionResponse(1L, 1L, Arrays.asList(1L, 2L), 1L, 
+                new BigDecimal("45.50"), "Shopping", "Supermarket", LocalDate.now(), Transaction.TransactionType.EXPENSE);
+        
+        when(transactionService.createTransaction(eq(1L), any(TransactionRequest.class)))
+                .thenReturn(response);
+        
+        mockMvc.perform(post("/api/transactions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+                .requestAttr("userId", 1L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("Shopping"));
+    }
+    
+    @Test
+    void testUpdateTransaction_Success() throws Exception {
+        TransactionRequest request = new TransactionRequest();
+        request.setAmount(new BigDecimal("55.00"));
+        request.setTitle("Updated");
+        
+        TransactionResponse response = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
+                new BigDecimal("55.00"), "Updated", "Description", LocalDate.now(), Transaction.TransactionType.EXPENSE);
+        
+        when(transactionService.updateTransaction(eq(1L), eq(1L), any(TransactionRequest.class)))
+                .thenReturn(response);
+        
+        mockMvc.perform(put("/api/transactions/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+                .requestAttr("userId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Updated"));
+    }
+    
+    @Test
+    void testDeleteTransaction_Success() throws Exception {
+        doNothing().when(transactionService).deleteTransaction(1L, 1L);
+        
+        mockMvc.perform(delete("/api/transactions/1")
+                .requestAttr("userId", 1L))
+                .andExpect(status().isNoContent());
+        
+        verify(transactionService).deleteTransaction(1L, 1L);
+    }
+}

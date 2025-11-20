@@ -1,0 +1,143 @@
+package cz.cvut.fit.expensetracker.controller;
+
+import cz.cvut.fit.expensetracker.dto.RegisterRequest;
+import cz.cvut.fit.expensetracker.dto.UpdateUserRequest;
+import cz.cvut.fit.expensetracker.dto.UserResponse;
+import cz.cvut.fit.expensetracker.service.UserService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(UserController.class)
+class UserControllerTest {
+    @Autowired
+    private MockMvc mockMvc;
+    
+    @MockBean
+    private UserService userService;
+    
+    @Autowired
+    private ObjectMapper objectMapper;
+    
+    @Test
+    void testRegister_Success() throws Exception {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("newuser");
+        request.setEmail("new@example.com");
+        request.setPassword("password123");
+        
+        UserResponse response = new UserResponse(1L, "newuser", "new@example.com", LocalDateTime.now());
+        when(userService.register(any(RegisterRequest.class))).thenReturn(response);
+        
+        mockMvc.perform(post("/api/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.username").value("newuser"))
+                .andExpect(jsonPath("$.email").value("new@example.com"));
+        
+        verify(userService).register(any(RegisterRequest.class));
+    }
+    
+    @Test
+    void testRegister_UsernameExists() throws Exception {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("existinguser");
+        request.setEmail("new@example.com");
+        request.setPassword("password123");
+        
+        when(userService.register(any(RegisterRequest.class)))
+                .thenThrow(new IllegalArgumentException("Username already exists"));
+        
+        mockMvc.perform(post("/api/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+    
+    @Test
+    void testGetUser_Success() throws Exception {
+        UserResponse response = new UserResponse(1L, "testuser", "test@example.com", LocalDateTime.now());
+        when(userService.getProfile(1L)).thenReturn(response);
+        
+        mockMvc.perform(get("/api/users/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.username").value("testuser"));
+        
+        verify(userService).getProfile(1L);
+    }
+    
+    @Test
+    void testGetUser_NotFound() throws Exception {
+        when(userService.getProfile(999L))
+                .thenThrow(new IllegalArgumentException("User not found"));
+        
+        mockMvc.perform(get("/api/users/999"))
+                .andExpect(status().isNotFound());
+    }
+    
+    @Test
+    void testUpdateUser_Success() throws Exception {
+        UpdateUserRequest request = new UpdateUserRequest();
+        request.setUsername("updateduser");
+        request.setEmail("updated@example.com");
+        
+        UserResponse response = new UserResponse(1L, "updateduser", "updated@example.com", LocalDateTime.now());
+        when(userService.updateProfile(eq(1L), any(UpdateUserRequest.class))).thenReturn(response);
+        
+        mockMvc.perform(put("/api/users/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("updateduser"));
+        
+        verify(userService).updateProfile(eq(1L), any(UpdateUserRequest.class));
+    }
+    
+    @Test
+    void testUpdateUser_InvalidData() throws Exception {
+        UpdateUserRequest request = new UpdateUserRequest();
+        request.setUsername("taken");
+        request.setEmail("taken@example.com");
+        
+        when(userService.updateProfile(eq(1L), any(UpdateUserRequest.class)))
+                .thenThrow(new IllegalArgumentException("Username already exists"));
+        
+        mockMvc.perform(put("/api/users/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+    
+    @Test
+    void testDeleteUser_Success() throws Exception {
+        doNothing().when(userService).deleteUser(1L);
+        
+        mockMvc.perform(delete("/api/users/1"))
+                .andExpect(status().isNoContent());
+        
+        verify(userService).deleteUser(1L);
+    }
+    
+    @Test
+    void testDeleteUser_NotFound() throws Exception {
+        doThrow(new IllegalArgumentException("User not found"))
+                .when(userService).deleteUser(999L);
+        
+        mockMvc.perform(delete("/api/users/999"))
+                .andExpect(status().isNotFound());
+    }
+}
