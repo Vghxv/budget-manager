@@ -21,8 +21,9 @@ export const LoginScreen: React.FC = () => {
       } else {
         await login({ username, password });
       }
-    } catch (err) {
-      window.alert(`Error: ${error || 'An error occurred'}`);
+    } catch (err: any) {
+      const errorMessage = err?.response?.data?.message || err?.message || 'An error occurred';
+      window.alert(`Error: ${errorMessage}`);
     }
   };
 
