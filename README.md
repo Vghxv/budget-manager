@@ -144,6 +144,238 @@ ORDER BY SUM(tr.amount) DESC
 
 **API Documentation:** Available at `/swagger-ui.html`
 
+### How to Use the REST API
+
+#### Authentication
+
+The API uses **Bearer token authentication**. Most endpoints require authentication (except user registration and login).
+
+**1. Register a new user:**
+```http
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "username": "johndoe",
+  "email": "john@example.com",
+  "password": "securepassword123"
+}
+```
+
+**2. Login to get authentication token:**
+```http
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "johndoe",
+  "password": "securepassword123"
+}
+```
+
+**Response:**
+```json
+{
+  "user": {
+    "id": 1,
+    "username": "johndoe",
+    "email": "john@example.com",
+    "createdAt": "2024-01-15T10:30:00Z"
+  },
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+**3. Use the token for authenticated requests:**
+Include the token in the `Authorization` header:
+```http
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+#### API Usage Examples
+
+**Example 1: Create a Tag**
+```http
+POST http://localhost:8080/api/users/1/tags
+Authorization: Bearer <your-token>
+Content-Type: application/json
+
+{
+  "name": "Groceries",
+  "type": "EXPENSE",
+  "color": "#FF5733",
+  "icon": "shopping-cart"
+}
+```
+
+**Example 2: Create a Money Source**
+```http
+POST http://localhost:8080/api/sources
+Authorization: Bearer <your-token>
+Content-Type: application/json
+
+{
+  "name": "Bank Debit Card",
+  "icon": "credit-card",
+  "color": "#3498DB"
+}
+```
+
+**Example 3: Create a Transaction**
+```http
+POST http://localhost:8080/api/transactions
+Authorization: Bearer <your-token>
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [1, 2],
+  "amount": 45.50,
+  "title": "Weekly Groceries",
+  "description": "Supermarket shopping",
+  "date": "2024-01-15",
+  "type": "EXPENSE"
+}
+```
+
+**Example 4: Get Transactions with Filters**
+```http
+GET http://localhost:8080/api/transactions?startDate=2024-01-01&endDate=2024-01-31&tagIds=1,2
+Authorization: Bearer <your-token>
+```
+
+**Example 5: Add Tag to Favorites (M:N Association)**
+```http
+POST http://localhost:8080/api/users/1/favorites/5
+Authorization: Bearer <your-token>
+```
+
+**Example 6: Get Monthly Spending Report**
+```http
+GET http://localhost:8080/api/reports/monthly-spending?userId=1&month=2024-01
+Authorization: Bearer <your-token>
+```
+
+#### IntelliJ HTTP File
+
+You can use IntelliJ IDEA's built-in HTTP client. An example file `api-examples.http` is included in the repository root:
+
+```http
+### Variables
+@baseUrl = http://localhost:8080/api
+@token = your-token-here
+
+### Register User
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "password123"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+### Get User Profile (requires auth)
+GET {{baseUrl}}/users/1
+Authorization: Bearer {{token}}
+
+### Get All Tags
+GET {{baseUrl}}/users/1/tags
+Authorization: Bearer {{token}}
+
+### Create Tag
+POST {{baseUrl}}/users/1/tags
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Entertainment",
+  "type": "EXPENSE",
+  "color": "#9B59B6",
+  "icon": "film"
+}
+
+### Get All Sources
+GET {{baseUrl}}/sources
+Authorization: Bearer {{token}}
+
+### Create Source
+POST {{baseUrl}}/sources
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cash",
+  "icon": "money",
+  "color": "#27AE60"
+}
+
+### Get All Transactions
+GET {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+
+### Create Transaction
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [1],
+  "amount": 25.99,
+  "title": "Movie Ticket",
+  "description": "Cinema",
+  "date": "2024-01-15",
+  "type": "EXPENSE"
+}
+
+### Add Tag to Favorites (M:N)
+POST {{baseUrl}}/users/1/favorites/1
+Authorization: Bearer {{token}}
+
+### Get Favorite Tags
+GET {{baseUrl}}/users/1/favorites
+Authorization: Bearer {{token}}
+
+### Get Monthly Spending Report
+GET {{baseUrl}}/reports/monthly-spending?userId=1&month=2024-01
+Authorization: Bearer {{token}}
+```
+
+**Note:** The `api-examples.http` file in the repository root contains all these examples and can be used directly with IntelliJ IDEA or VS Code REST Client extension.
+
+#### Postman Collection
+
+For Postman users, import the following collection structure:
+
+1. **Collection Variables:**
+   - `baseUrl`: `http://localhost:8080/api`
+   - `token`: (set after login)
+
+2. **Request Examples:**
+   - `POST /api/users` - Register
+   - `POST /api/auth/login` - Login (save token to collection variable)
+   - `GET /api/users/{id}` - Get user
+   - `GET /api/users/{userId}/tags` - Get tags
+   - `POST /api/users/{userId}/tags` - Create tag
+   - `GET /api/sources` - Get sources
+   - `POST /api/sources` - Create source
+   - `GET /api/transactions` - Get transactions
+   - `POST /api/transactions` - Create transaction
+   - `POST /api/users/{userId}/favorites/{tagId}` - Add favorite
+   - `GET /api/reports/monthly-spending` - Get report
+
+**Note:** Set the `Authorization` header to `Bearer {{token}}` for all authenticated requests.
+
 ### Testing
 
 **Unit Tests** - Business layer logic
@@ -174,8 +406,8 @@ ORDER BY SUM(tr.amount) DESC
 #### Database Setup
 ```sql
 CREATE DATABASE expense_tracker;
-CREATE USER 'expense_user'@'localhost' IDENTIFIED BY 'expense_password';
-GRANT ALL PRIVILEGES ON expense_tracker.* TO 'expense_user'@'localhost';
+CREATE USER expense_user WITH PASSWORD 'expense_password';
+GRANT ALL PRIVILEGES ON DATABASE expense_tracker TO expense_user;
 ```
 
 #### Configuration
@@ -313,7 +545,7 @@ npm run build
 
 ### Build System
 - **Server:** Gradle 8.5 with integrated tests
-- **Client:** Expo with npm, hot module replacement during development
+- **Client:** Vite with npm, hot module replacement during development
 
 ### Development Environment
 - **Primary:** Arch Linux (full support for both server and client)
