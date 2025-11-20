@@ -1,13 +1,4 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Modal,
-  Platform,
-  ScrollView,
-} from 'react-native';
 
 interface ColorPickerProps {
   label: string;
@@ -41,366 +32,75 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
   onColorChange,
 }) => {
   const [isModalVisible, setModalVisible] = useState(false);
-  const isIOS = Platform.OS === 'ios';
-  const isWeb = Platform.OS === 'web';
 
   const handleColorSelect = (color: string) => {
     onColorChange(color);
     setModalVisible(false);
   };
 
-  // Web: Show modal with color grid (similar to Android for consistency)
-  if (isWeb) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.label}>{label}</Text>
-        <TouchableOpacity
-          style={styles.webPickerField}
-          onPress={() => setModalVisible(true)}
-          activeOpacity={0.7}
-        >
-          <View style={styles.colorPickerRow}>
-            <View style={[styles.colorPreview, { backgroundColor: value }]}>
-              <View style={styles.colorPreviewInner} />
-            </View>
-            <View style={styles.colorValueContainer}>
-              <Text style={styles.webPickerValue}>{value.toUpperCase()}</Text>
-            </View>
-          </View>
-        </TouchableOpacity>
-
-        <Modal
-          visible={isModalVisible}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setModalVisible(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContainer}>
-              <Text style={styles.modalTitle}>Select Color</Text>
-              <ScrollView style={styles.colorGridContainer}>
-                <View style={styles.colorGrid}>
-                  {COLOR_PALETTE.map((color) => (
-                    <TouchableOpacity
-                      key={color}
-                      style={[
-                        styles.colorOption,
-                        { backgroundColor: color },
-                        value === color && styles.colorOptionSelected,
-                      ]}
-                      onPress={() => handleColorSelect(color)}
-                      activeOpacity={0.7}
-                    >
-                      {value === color && (
-                        <View style={styles.checkmark}>
-                          <Text style={styles.checkmarkText}>✓</Text>
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </ScrollView>
-              <View style={styles.modalButtons}>
-                <TouchableOpacity
-                  style={styles.modalButton}
-                  onPress={() => setModalVisible(false)}
-                >
-                  <Text style={styles.modalButtonText}>Close</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    );
-  }
-
-  // iOS: Show modal with color grid (visual colors)
-  if (isIOS) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.label}>{label}</Text>
-        <TouchableOpacity
-          style={styles.iosPickerField}
-          onPress={() => setModalVisible(true)}
-          activeOpacity={0.7}
-        >
-          <View style={styles.colorPickerRow}>
-            <View style={[styles.colorPreview, { backgroundColor: value }]}>
-              <View style={styles.colorPreviewInner} />
-            </View>
-            <View style={styles.colorValueContainer}>
-              <Text style={styles.iosPickerValue}>{value.toUpperCase()}</Text>
-            </View>
-          </View>
-        </TouchableOpacity>
-
-        <Modal
-          visible={isModalVisible}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setModalVisible(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContainer}>
-              <Text style={styles.modalTitle}>Select Color</Text>
-              <ScrollView style={styles.colorGridContainer}>
-                <View style={styles.colorGrid}>
-                  {COLOR_PALETTE.map((color) => (
-                    <TouchableOpacity
-                      key={color}
-                      style={[
-                        styles.colorOption,
-                        { backgroundColor: color },
-                        value === color && styles.colorOptionSelected,
-                      ]}
-                      onPress={() => handleColorSelect(color)}
-                      activeOpacity={0.7}
-                    >
-                      {value === color && (
-                        <View style={styles.checkmark}>
-                          <Text style={styles.checkmarkText}>✓</Text>
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </ScrollView>
-              <View style={styles.modalButtons}>
-                <TouchableOpacity
-                  style={styles.modalButton}
-                  onPress={() => setModalVisible(false)}
-                >
-                  <Text style={styles.modalButtonText}>Close</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    );
-  }
-
-  // Android: Show modal with color grid
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <TouchableOpacity
-        style={styles.androidPickerField}
-        onPress={() => setModalVisible(true)}
-        activeOpacity={0.7}
+    <div className="mb-4">
+      <label className="block text-sm font-semibold mb-2 text-gray-700">{label}</label>
+      <button
+        type="button"
+        onClick={() => setModalVisible(true)}
+        className="w-full border border-gray-300 rounded-lg px-4 py-3.5 bg-white flex items-center"
       >
-        <View style={styles.colorPickerRow}>
-          <View style={[styles.colorPreview, { backgroundColor: value }]}>
-            <View style={styles.colorPreviewInner} />
-          </View>
-          <Text style={styles.androidPickerValue}>{value.toUpperCase()}</Text>
-        </View>
-      </TouchableOpacity>
+        <div className="flex items-center">
+          <div
+            className="w-12 h-12 rounded-lg border-2 border-gray-300 mr-3"
+            style={{ backgroundColor: value }}
+          />
+          <span className="text-base font-medium text-gray-900">{value.toUpperCase()}</span>
+        </div>
+      </button>
 
-      <Modal
-        visible={isModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <Text style={styles.modalTitle}>Select Color</Text>
-            <ScrollView style={styles.colorGridContainer}>
-              <View style={styles.colorGrid}>
+      {isModalVisible && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-6"
+          onClick={() => setModalVisible(false)}
+        >
+          <div
+            className="bg-white rounded-xl p-5 max-w-md w-full max-h-[80vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-xl font-bold text-gray-900 mb-4 text-center">Select Color</h2>
+            <div className="overflow-y-auto max-h-96 mb-4">
+              <div className="flex flex-wrap justify-start px-1">
                 {COLOR_PALETTE.map((color) => (
-                  <TouchableOpacity
+                  <button
                     key={color}
-                    style={[
-                      styles.colorOption,
-                      { backgroundColor: color },
-                      value === color && styles.colorOptionSelected,
-                    ]}
-                    onPress={() => handleColorSelect(color)}
-                    activeOpacity={0.7}
+                    type="button"
+                    onClick={() => handleColorSelect(color)}
+                    className={`w-16 h-16 rounded-xl border-3 m-3 flex items-center justify-center shadow-sm transition-all ${
+                      value === color
+                        ? 'border-blue-600 border-3'
+                        : 'border-gray-300 hover:border-gray-400'
+                    }`}
+                    style={{ backgroundColor: color }}
                   >
                     {value === color && (
-                      <View style={styles.checkmark}>
-                        <Text style={styles.checkmarkText}>✓</Text>
-                      </View>
+                      <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center">
+                        <span className="text-blue-600 text-base font-bold">✓</span>
+                      </div>
                     )}
-                  </TouchableOpacity>
+                  </button>
                 ))}
-              </View>
-            </ScrollView>
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.modalButton}
-                onPress={() => setModalVisible(false)}
+              </div>
+            </div>
+            <div className="flex justify-center mt-4">
+              <button
+                type="button"
+                onClick={() => setModalVisible(false)}
+                className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold text-base hover:bg-blue-700 transition-colors"
               >
-                <Text style={styles.modalButtonText}>Close</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </View>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-    color: '#374151',
-  },
-  colorPickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  colorPreview: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: '#d1d5db',
-    marginRight: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  colorPreviewInner: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    backgroundColor: 'transparent',
-  },
-  colorValueContainer: {
-    flex: 1,
-  },
-  colorValue: {
-    fontSize: 16,
-    color: '#111827',
-    fontWeight: '500',
-  },
-  iosPickerField: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    backgroundColor: '#ffffff',
-  },
-  iosPickerValue: {
-    fontSize: 16,
-    color: '#111827',
-    fontWeight: '500',
-  },
-  androidPickerField: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    backgroundColor: '#ffffff',
-  },
-  androidPickerValue: {
-    fontSize: 16,
-    color: '#111827',
-    fontWeight: '500',
-  },
-  webPickerField: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    backgroundColor: '#ffffff',
-  },
-  webPickerValue: {
-    fontSize: 16,
-    color: '#111827',
-    fontWeight: '500',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  modalContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 20,
-    maxWidth: 400,
-    maxHeight: '80%',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  colorGridContainer: {
-    maxHeight: 400,
-  },
-  colorGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 4,
-  },
-  colorOption: {
-    width: 70,
-    height: 70,
-    borderRadius: 12,
-    borderWidth: 3,
-    borderColor: '#d1d5db',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  colorOptionSelected: {
-    borderColor: '#3b82f6',
-    borderWidth: 3,
-  },
-  checkmark: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checkmarkText: {
-    color: '#3b82f6',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  modalButtons: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  modalButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: '#3b82f6',
-    borderRadius: 8,
-  },
-  modalButtonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});
 

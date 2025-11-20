@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { Button, Input } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { DEVELOPER_ACCOUNT } from '../services/mockData';
@@ -15,7 +14,7 @@ export const LoginScreen: React.FC = () => {
     try {
       if (isRegistering) {
         if (!email) {
-          Alert.alert('Error', 'Email is required');
+          window.alert('Error: Email is required');
           return;
         }
         await register({ username, email, password });
@@ -23,7 +22,7 @@ export const LoginScreen: React.FC = () => {
         await login({ username, password });
       }
     } catch (err) {
-      Alert.alert('Error', error || 'An error occurred');
+      window.alert(`Error: ${error || 'An error occurred'}`);
     }
   };
 
@@ -33,31 +32,31 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Expense Tracker</Text>
-        <Text style={styles.subtitle}>
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <h1 className="text-3xl font-bold text-gray-800 text-center mb-2">Expense Tracker</h1>
+        <p className="text-base text-gray-600 text-center mb-6">
           {isRegistering ? 'Create your account' : 'Sign in to your account'}
-        </Text>
+        </p>
 
         {!isRegistering && (
-          <View style={styles.demoBox}>
-            <Text style={styles.demoTitle}>🧑‍💻 Demo Account</Text>
-            <Text style={styles.demoText}>
-              Username: <Text style={styles.demoCode}>{DEVELOPER_ACCOUNT.username}</Text>
-            </Text>
-            <Text style={styles.demoText}>
-              Password: <Text style={styles.demoCode}>{DEVELOPER_ACCOUNT.password}</Text>
-            </Text>
+          <div className="bg-blue-100 border-2 border-blue-600 rounded-lg p-4 mb-6">
+            <h2 className="text-base font-semibold text-blue-900 mb-2">🧑‍💻 Demo Account</h2>
+            <p className="text-sm text-blue-900 mb-1">
+              Username: <span className="font-mono font-bold text-blue-800">{DEVELOPER_ACCOUNT.username}</span>
+            </p>
+            <p className="text-sm text-blue-900 mb-4">
+              Password: <span className="font-mono font-bold text-blue-800">{DEVELOPER_ACCOUNT.password}</span>
+            </p>
             <Button
               title="Use Demo Account"
               onPress={fillDemoCredentials}
               variant="secondary"
             />
-          </View>
+          </div>
         )}
 
-        <View style={styles.form}>
+        <div className="space-y-4">
           <Input
             label="Username"
             value={username}
@@ -83,7 +82,7 @@ export const LoginScreen: React.FC = () => {
             secureTextEntry
           />
 
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          {error && <p className="text-red-500 text-center text-sm -mt-2">{error}</p>}
 
           <Button
             title={isRegistering ? 'Register' : 'Login'}
@@ -96,68 +95,8 @@ export const LoginScreen: React.FC = () => {
             onPress={() => setIsRegistering(!isRegistering)}
             variant="secondary"
           />
-        </View>
-      </View>
-    </ScrollView>
+        </div>
+      </div>
+    </div>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: '#f3f4f6',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    maxWidth: 400,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#1f2937',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#6b7280',
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  demoBox: {
-    backgroundColor: '#dbeafe',
-    borderWidth: 2,
-    borderColor: '#3b82f6',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 24,
-  },
-  demoTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1e40af',
-    marginBottom: 8,
-  },
-  demoText: {
-    fontSize: 14,
-    color: '#1e40af',
-    marginBottom: 4,
-  },
-  demoCode: {
-    fontFamily: 'Courier New',
-    fontWeight: 'bold',
-    color: '#1e3a8a',
-  },
-  form: {
-    gap: 16,
-  },
-  errorText: {
-    color: '#ef4444',
-    textAlign: 'center',
-    marginTop: -8,
-  },
-});

@@ -18,15 +18,17 @@ A cross-platform expense tracking application that helps users record their inco
 
 ### Client
 - **Language:** JavaScript/TypeScript (ES6+)
-- **Framework:** React Native with Expo
-- **UI Library:** NativeWind (Tailwind CSS for React Native)
+- **Framework:** React 19
+- **Build Tool:** Vite
+- **UI Library:** Tailwind CSS
 - **HTTP Client:** Axios
-- **Platforms:** Web, iOS, Android
+- **Routing:** React Router
+- **Icons:** React Icons
+- **Platform:** Web
 
 ### Development Environment
 - **Primary:** Arch Linux
 - **Database:** PostgreSQL 15
-- **Testing Devices:** iPhone, Android phone
 
 ---
 
@@ -203,12 +205,11 @@ Server starts on `http://localhost:8080`
 
 ### Architecture
 
-Single codebase targeting multiple platforms:
-- Web (via React Native Web)
-- iOS (via Expo)
-- Android (via Expo)
-
-Approximately 90% code reuse between platforms through shared business logic and API integration.
+Web-only React application built with Vite:
+- Modern React with hooks and functional components
+- Client-side routing with React Router
+- Responsive design with Tailwind CSS
+- RESTful API integration with Axios
 
 ### Features
 
@@ -221,7 +222,7 @@ Approximately 90% code reuse between platforms through shared business logic and
 - Favorite tags for quick transaction entry
 - Tag templates and suggestions for new users
 - Default tags automatically created for new users
-- Responsive design for web and mobile
+- Responsive design for web
 
 ### Complex Business Operation: Spending Analysis by Source and Tag
 
@@ -248,21 +249,22 @@ Approximately 90% code reuse between platforms through shared business logic and
 ### Project Structure
 
 ```
-expense-tracker-client/
-├── app/                          # Expo configuration
+frontend/
 ├── src/
 │   ├── components/               # Reusable components
 │   ├── screens/                  # App screens
 │   ├── services/                 # API integration (Axios)
-│   ├── hooks/                    # Custom React hooks
-│   ├── styles/                   # NativeWind/Tailwind styles
+│   ├── navigation/               # React Router navigation
 │   ├── context/                  # React Context state
 │   ├── types/                    # TypeScript definitions
+│   ├── main.tsx                  # Vite entry point
+│   ├── index.css                 # Tailwind CSS imports
 │   └── App.tsx                   # Root component
-├── .env
-├── app.json
-├── package.json
-└── tsconfig.json
+├── index.html                    # HTML entry point
+├── vite.config.ts                # Vite configuration
+├── tailwind.config.js            # Tailwind CSS configuration
+├── tsconfig.json                 # TypeScript configuration
+└── package.json
 ```
 
 ### Running the Client
@@ -274,51 +276,29 @@ expense-tracker-client/
 #### Setup on Arch Linux
 ```bash
 sudo pacman -S nodejs npm
-npm install -g expo-cli
-cd expense-tracker-client
+cd frontend
 npm install
 ```
 
 #### Configuration
-Create `.env`:
+Create `.env` in the frontend directory:
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
 #### Development
 ```bash
-expo start
-
-# In Expo CLI:
-# - Press 'w' for web (http://localhost:19006)
-# - Scan QR code with iPhone Expo Go app
-# - Scan QR code with Android Expo Go app
+cd frontend
+npm run dev
 ```
 
-#### Testing on Physical Devices
-
-**iOS:**
-1. Install Expo Go from App Store
-2. Run `expo start` on Arch Linux
-3. Scan QR code with iPhone camera
-4. No Mac required
-
-**Android:**
-1. Install Expo Go from Google Play
-2. Run `expo start` on Arch Linux
-3. Scan QR code with Expo Go app
-4. No emulator required
+The application will start on `http://localhost:3000` (or the next available port).
 
 #### Production Build
 ```bash
-# Web
+cd frontend
 npm run build
-# Deploy dist/ folder
-
-# iOS/Android via EAS Build
-npm install -g eas-cli
-eas build --platform ios
-eas build --platform android
+# Deploy dist/ folder to your web server
 ```
 
 ---
@@ -359,8 +339,8 @@ eas build --platform android
 - [x] Git versioning
 
 ### Client
-- [x] JavaScript/TypeScript (React Native)
-- [x] Cross-platform (Web, iOS, Android)
+- [x] JavaScript/TypeScript (React)
+- [x] Web application (Vite + React Router)
 - [x] REST API integration
 - [x] Complex business operation (9+ API calls for spending analysis)
 - [x] Git versioning

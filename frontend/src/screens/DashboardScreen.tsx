@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Card } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { transactionApi, sourceApi, tagApi } from '../services/api';
@@ -61,66 +60,81 @@ export const DashboardScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3b82f6" />
-      </View>
+      <div className="flex-1 flex items-center justify-center bg-gray-100">
+        <svg
+          className="animate-spin h-12 w-12 text-blue-600"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          ></circle>
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+          ></path>
+        </svg>
+      </div>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Dashboard</Text>
-        <Text style={styles.subtitle}>Welcome back, {user?.username}!</Text>
-      </View>
+    <div className="flex-1 bg-gray-100 overflow-auto">
+      <div className="bg-blue-600 p-6">
+        <h1 className="text-3xl font-bold text-white mb-1">Dashboard</h1>
+        <p className="text-base text-blue-100">Welcome back, {user?.username}!</p>
+      </div>
 
-      <View style={styles.content}>
+      <div className="p-4">
         <Card>
-          <Text style={styles.cardTitle}>Balance Overview</Text>
-          <View style={styles.balanceRow}>
-            <View style={styles.balanceItem}>
-              <Text style={styles.balanceLabel}>Income</Text>
-              <Text style={[styles.balanceAmount, styles.incomeText]}>
+          <h2 className="text-lg font-semibold mb-4 text-gray-800">Balance Overview</h2>
+          <div className="flex justify-around mb-4">
+            <div className="text-center">
+              <p className="text-sm text-gray-600 mb-1">Income</p>
+              <p className="text-2xl font-bold text-green-600">
                 ${calculateTotalIncome().toFixed(2)}
-              </Text>
-            </View>
-            <View style={styles.balanceItem}>
-              <Text style={styles.balanceLabel}>Expenses</Text>
-              <Text style={[styles.balanceAmount, styles.expenseText]}>
+              </p>
+            </div>
+            <div className="text-center">
+              <p className="text-sm text-gray-600 mb-1">Expenses</p>
+              <p className="text-2xl font-bold text-red-500">
                 ${calculateTotalExpenses().toFixed(2)}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.netBalanceContainer}>
-            <Text style={styles.balanceLabel}>Net Balance</Text>
-            <Text style={styles.netBalanceAmount}>
+              </p>
+            </div>
+          </div>
+          <div className="text-center pt-4 border-t border-gray-200">
+            <p className="text-sm text-gray-600 mb-1">Net Balance</p>
+            <p className="text-3xl font-bold text-gray-800">
               ${(calculateTotalIncome() - calculateTotalExpenses()).toFixed(2)}
-            </Text>
-          </View>
+            </p>
+          </div>
         </Card>
 
         <Card>
-          <Text style={styles.cardTitle}>Money Sources</Text>
-          <Text style={styles.sourceText}>
-            Total Sources: {sources.length}
-          </Text>
+          <h2 className="text-lg font-semibold mb-4 text-gray-800">Money Sources</h2>
+          <p className="text-base text-gray-700 mb-2">Total Sources: {sources.length}</p>
           {sources.length > 0 && (
             <>
-              <Text style={styles.sourceText}>
-                Spending by Source:
-              </Text>
+              <p className="text-base text-gray-700 mb-2">Spending by Source:</p>
               {sources.map((source) => {
                 const spending = calculateSpendingBySource()[source.id] || 0;
                 return (
-                  <View key={source.id} style={styles.sourceItem}>
-                    <Text style={styles.sourceItemIcon}>{source.icon}</Text>
-                    <View style={styles.sourceItemContent}>
-                      <Text style={styles.sourceItemName}>{source.name}</Text>
-                      <Text style={styles.sourceItemAmount}>
+                  <div key={source.id} className="flex items-center py-2 px-2 my-1 bg-gray-50 rounded-md">
+                    <span className="text-xl mr-3">{source.icon}</span>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-800">{source.name}</p>
+                      <p className="text-sm text-red-500 font-semibold mt-0.5">
                         ${spending.toFixed(2)}
-                      </Text>
-                    </View>
-                  </View>
+                      </p>
+                    </div>
+                  </div>
                 );
               })}
             </>
@@ -128,214 +142,50 @@ export const DashboardScreen: React.FC = () => {
         </Card>
 
         <Card>
-          <Text style={styles.cardTitle}>Recent Transactions</Text>
-          {transactions.slice(0, 5).map((transaction, index) => {
+          <h2 className="text-lg font-semibold mb-4 text-gray-800">Recent Transactions</h2>
+          {transactions.slice(0, 5).map((transaction) => {
             const transactionTags = tags.filter(t => transaction.tagIds.includes(t.id));
             return (
-              <View key={transaction.id} style={styles.transactionItem}>
-                <View style={styles.transactionContent}>
-                  <Text style={styles.transactionTitle}>
+              <div key={transaction.id} className="flex justify-between items-center py-3 border-b border-gray-100 last:border-0">
+                <div className="flex-1 mr-2">
+                  <p className="text-base font-medium text-gray-800 mb-0.5">
                     {transaction.title}
-                  </Text>
+                  </p>
                   {transaction.description && (
-                    <Text style={styles.transactionDescription} numberOfLines={1}>
+                    <p className="text-xs text-gray-600 mt-0.5 line-clamp-1">
                       {transaction.description}
-                    </Text>
+                    </p>
                   )}
                   {transactionTags.length > 0 && (
-                    <View style={styles.transactionTagsContainer}>
+                    <div className="flex flex-wrap mt-1.5">
                       {transactionTags.map(tag => (
-                        <View
+                        <div
                           key={tag.id}
-                          style={[styles.transactionTagChip, { borderColor: tag.color }]}
+                          className="flex items-center py-0.5 px-1.5 rounded-lg border bg-gray-50 mr-1.5 mb-1"
+                          style={{ borderColor: tag.color }}
                         >
-                          <Text style={styles.transactionTagIcon}>{tag.icon}</Text>
-                          <Text style={styles.transactionTagName}>{tag.name}</Text>
-                        </View>
+                          <span className="text-[10px] mr-0.5">{tag.icon}</span>
+                          <span className="text-[11px] text-gray-700 font-medium">{tag.name}</span>
+                        </div>
                       ))}
-                    </View>
+                    </div>
                   )}
-                </View>
-                <Text
-                  style={[
-                    styles.transactionAmount,
-                    transaction.type === 'INCOME' ? styles.incomeText : styles.expenseText,
-                  ]}
+                </div>
+                <p
+                  className={`text-base font-semibold ${
+                    transaction.type === 'INCOME' ? 'text-green-600' : 'text-red-500'
+                  }`}
                 >
                   {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
-                </Text>
-              </View>
+                </p>
+              </div>
             );
           })}
           {transactions.length === 0 && (
-            <Text style={styles.emptyText}>No transactions yet</Text>
+            <p className="text-center text-gray-400 text-sm">No transactions yet</p>
           )}
         </Card>
-      </View>
-    </ScrollView>
+      </div>
+    </div>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f3f4f6',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f3f4f6',
-  },
-  header: {
-    padding: 24,
-    backgroundColor: '#3b82f6',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#e0e7ff',
-  },
-  content: {
-    padding: 16,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 16,
-    color: '#1f2937',
-  },
-  balanceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 16,
-  },
-  balanceItem: {
-    alignItems: 'center',
-  },
-  balanceLabel: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginBottom: 4,
-  },
-  balanceAmount: {
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  incomeText: {
-    color: '#10b981',
-  },
-  expenseText: {
-    color: '#ef4444',
-  },
-  netBalanceContainer: {
-    alignItems: 'center',
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
-  },
-  netBalanceAmount: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  infoText: {
-    fontSize: 16,
-    color: '#374151',
-    marginBottom: 8,
-  },
-  sourceText: {
-    fontSize: 16,
-    color: '#374151',
-    marginBottom: 8,
-  },
-  sourceItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    marginVertical: 4,
-    backgroundColor: '#f9fafb',
-    borderRadius: 6,
-  },
-  sourceItemIcon: {
-    fontSize: 20,
-    marginRight: 12,
-  },
-  sourceItemContent: {
-    flex: 1,
-  },
-  sourceItemName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1f2937',
-  },
-  sourceItemAmount: {
-    fontSize: 14,
-    color: '#ef4444',
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  transactionItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  transactionContent: {
-    flex: 1,
-    marginRight: 8,
-  },
-  transactionTitle: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#1f2937',
-    marginBottom: 2,
-  },
-  transactionDescription: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginTop: 2,
-  },
-  transactionTagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 6,
-  },
-  transactionTagChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 3,
-    paddingHorizontal: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    backgroundColor: '#f9fafb',
-    marginRight: 6,
-    marginBottom: 4,
-  },
-  transactionTagIcon: {
-    fontSize: 10,
-    marginRight: 3,
-  },
-  transactionTagName: {
-    fontSize: 11,
-    color: '#374151',
-    fontWeight: '500',
-  },
-  transactionAmount: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: '#9ca3af',
-    fontSize: 14,
-  },
-});

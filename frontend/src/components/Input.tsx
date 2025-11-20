@@ -1,5 +1,4 @@
 import React from 'react';
-import { TextInput, Text, View, StyleSheet } from 'react-native';
 
 interface InputProps {
   label: string;
@@ -20,48 +19,26 @@ export const Input: React.FC<InputProps> = ({
   keyboardType = 'default',
   error,
 }) => {
+  const getInputType = () => {
+    if (secureTextEntry) return 'password';
+    if (keyboardType === 'email-address') return 'email';
+    if (keyboardType === 'numeric') return 'number';
+    return 'text';
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={[styles.input, error ? styles.inputError : null]}
+    <div className="mb-4">
+      <label className="block text-sm font-semibold mb-2 text-gray-700">{label}</label>
+      <input
+        type={getInputType()}
         value={value}
-        onChangeText={onChangeText}
+        onChange={(e) => onChangeText(e.target.value)}
         placeholder={placeholder}
-        secureTextEntry={secureTextEntry}
-        keyboardType={keyboardType}
-        autoCapitalize="none"
+        className={`w-full px-4 py-3 border rounded-lg text-base bg-white ${
+          error ? 'border-red-500' : 'border-gray-300'
+        } focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
-    </View>
+      {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+    </div>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-    color: '#374151',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    fontSize: 16,
-    backgroundColor: '#ffffff',
-  },
-  inputError: {
-    borderColor: '#ef4444',
-  },
-  errorText: {
-    color: '#ef4444',
-    fontSize: 12,
-    marginTop: 4,
-  },
-});

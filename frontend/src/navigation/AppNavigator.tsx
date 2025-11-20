@@ -1,8 +1,19 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import {
+  IoHome,
+  IoHomeOutline,
+  IoList,
+  IoListOutline,
+  IoPricetag,
+  IoPricetagOutline,
+  IoCard,
+  IoCardOutline,
+  IoStatsChart,
+  IoStatsChartOutline,
+  IoPerson,
+  IoPersonOutline,
+} from 'react-icons/io5';
 import { useAuth } from '../context/AuthContext';
 import {
   LoginScreen,
@@ -14,44 +25,83 @@ import {
   ProfileScreen,
 } from '../screens';
 
-const Stack = createNativeStackNavigator();
-const Tab = createBottomTabNavigator();
+const TabLink: React.FC<{ to: string; icon: React.ReactNode; activeIcon: React.ReactNode; label: string }> = ({
+  to,
+  icon,
+  activeIcon,
+  label,
+}) => {
+  const location = useLocation();
+  const isActive = location.pathname === to;
+
+  return (
+    <Link
+      to={to}
+      className={`flex flex-col items-center justify-center px-4 py-2 text-sm font-medium transition-colors ${
+        isActive ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'
+      }`}
+    >
+      <span className="text-2xl">{isActive ? activeIcon : icon}</span>
+      <span className="mt-1">{label}</span>
+    </Link>
+  );
+};
 
 const MainTabs = () => {
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName: keyof typeof Ionicons.glyphMap = 'home';
-
-          if (route.name === 'Dashboard') {
-            iconName = focused ? 'home' : 'home-outline';
-          } else if (route.name === 'Transactions') {
-            iconName = focused ? 'list' : 'list-outline';
-          } else if (route.name === 'Tags') {
-            iconName = focused ? 'pricetag' : 'pricetag-outline';
-          } else if (route.name === 'Sources') {
-            iconName = focused ? 'card' : 'card-outline';
-          } else if (route.name === 'Reports') {
-            iconName = focused ? 'stats-chart' : 'stats-chart-outline';
-          } else if (route.name === 'Profile') {
-            iconName = focused ? 'person' : 'person-outline';
-          }
-
-          return <Ionicons name={iconName} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: '#3b82f6',
-        tabBarInactiveTintColor: '#9ca3af',
-      })}
-    >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
-      <Tab.Screen name="Transactions" component={TransactionsScreen} />
-      <Tab.Screen name="Tags" component={TagsScreen} />
-      <Tab.Screen name="Sources" component={SourcesScreen} />
-      <Tab.Screen name="Reports" component={ReportsScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
-    </Tab.Navigator>
+    <div className="flex flex-col h-screen">
+      <div className="flex-1 overflow-auto">
+        <Routes>
+          <Route path="/dashboard" element={<DashboardScreen />} />
+          <Route path="/transactions" element={<TransactionsScreen />} />
+          <Route path="/tags" element={<TagsScreen />} />
+          <Route path="/sources" element={<SourcesScreen />} />
+          <Route path="/reports" element={<ReportsScreen />} />
+          <Route path="/profile" element={<ProfileScreen />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </div>
+      <nav className="border-t border-gray-200 bg-white">
+        <div className="flex justify-around items-center h-16">
+          <TabLink
+            to="/dashboard"
+            icon={<IoHomeOutline />}
+            activeIcon={<IoHome />}
+            label="Dashboard"
+          />
+          <TabLink
+            to="/transactions"
+            icon={<IoListOutline />}
+            activeIcon={<IoList />}
+            label="Transactions"
+          />
+          <TabLink
+            to="/tags"
+            icon={<IoPricetagOutline />}
+            activeIcon={<IoPricetag />}
+            label="Tags"
+          />
+          <TabLink
+            to="/sources"
+            icon={<IoCardOutline />}
+            activeIcon={<IoCard />}
+            label="Sources"
+          />
+          <TabLink
+            to="/reports"
+            icon={<IoStatsChartOutline />}
+            activeIcon={<IoStatsChart />}
+            label="Reports"
+          />
+          <TabLink
+            to="/profile"
+            icon={<IoPersonOutline />}
+            activeIcon={<IoPerson />}
+            label="Profile"
+          />
+        </div>
+      </nav>
+    </div>
   );
 };
 
@@ -59,15 +109,15 @@ export const AppNavigator = () => {
   const { user } = useAuth();
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <BrowserRouter>
+      <Routes>
         {!user ? (
-          <Stack.Screen name="Login" component={LoginScreen} />
+          <Route path="*" element={<LoginScreen />} />
         ) : (
-          <Stack.Screen name="Main" component={MainTabs} />
+          <Route path="*" element={<MainTabs />} />
         )}
-      </Stack.Navigator>
-    </NavigationContainer>
+      </Routes>
+    </BrowserRouter>
   );
 };
 

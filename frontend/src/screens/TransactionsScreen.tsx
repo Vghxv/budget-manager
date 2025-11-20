@@ -1,17 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-  Modal,
-  TouchableOpacity,
-  Platform,
-  ActionSheetIOS,
-} from 'react-native';
-import { Picker } from '@react-native-picker/picker';
 import { Button, Card, Input } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { transactionApi, tagApi, sourceApi, favoriteApi } from '../services/api';
@@ -30,7 +17,6 @@ export const TransactionsScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [selectedTagFilters, setSelectedTagFilters] = useState<number[]>([]);
   const [selectedSourceFilters, setSelectedSourceFilters] = useState<number[]>([]);
-  const isIOS = Platform.OS === 'ios';
 
   type TransactionFormState = {
     title: string;
@@ -81,7 +67,7 @@ export const TransactionsScreen: React.FC = () => {
       setFavoriteTags(favoritesData);
     } catch (error) {
       console.error('Error loading transactions:', error);
-      Alert.alert('Error', 'Failed to load transactions');
+      window.alert('Error: Failed to load transactions');
     } finally {
       setLoading(false);
     }
@@ -102,10 +88,7 @@ export const TransactionsScreen: React.FC = () => {
 
   const openCreateModal = () => {
     if (!canManageTransactions) {
-      Alert.alert(
-        'Unavailable',
-        'Please ensure you have at least one tag and one source before creating a transaction.'
-      );
+      window.alert('Unavailable: Please ensure you have at least one tag and one source before creating a transaction.');
       return;
     }
     resetForm();
@@ -118,10 +101,7 @@ export const TransactionsScreen: React.FC = () => {
 
   const openEditModal = (transaction: Transaction) => {
     if (!canManageTransactions) {
-      Alert.alert(
-        'Unavailable',
-        'Please ensure you have at least one tag and one source before updating a transaction.'
-      );
+      window.alert('Unavailable: Please ensure you have at least one tag and one source before updating a transaction.');
       return;
     }
     setSelectedTransaction(transaction);
@@ -144,23 +124,23 @@ export const TransactionsScreen: React.FC = () => {
 
   const validateForm = () => {
     if (!formData.title.trim()) {
-      Alert.alert('Validation Error', 'Title is required.');
+      window.alert('Validation Error: Title is required.');
       return false;
     }
     if (!formData.amount.trim() || Number.isNaN(Number(formData.amount))) {
-      Alert.alert('Validation Error', 'Amount must be a valid number.');
+      window.alert('Validation Error: Amount must be a valid number.');
       return false;
     }
     if (!formData.date.trim()) {
-      Alert.alert('Validation Error', 'Date is required.');
+      window.alert('Validation Error: Date is required.');
       return false;
     }
     if (!formData.tagIds || formData.tagIds.length === 0) {
-      Alert.alert('Validation Error', 'Please select at least one tag.');
+      window.alert('Validation Error: Please select at least one tag.');
       return false;
     }
     if (!formData.sourceId) {
-      Alert.alert('Validation Error', 'Please select a source.');
+      window.alert('Validation Error: Please select a source.');
       return false;
     }
     return true;
@@ -186,7 +166,7 @@ export const TransactionsScreen: React.FC = () => {
       closeCreateModal();
     } catch (error) {
       console.error('Error creating transaction:', error);
-      Alert.alert('Error', 'Failed to create transaction');
+      window.alert('Error: Failed to create transaction');
     } finally {
       setSubmitting(false);
     }
@@ -215,7 +195,7 @@ export const TransactionsScreen: React.FC = () => {
       closeEditModal();
     } catch (error) {
       console.error('Error updating transaction:', error);
-      Alert.alert('Error', 'Failed to update transaction');
+      window.alert('Error: Failed to update transaction');
     } finally {
       setSubmitting(false);
     }
@@ -243,42 +223,6 @@ export const TransactionsScreen: React.FC = () => {
     return source ? source.name : 'Select source';
   };
 
-  const openTypeSelectorIOS = () => {
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: 'Transaction Type',
-        options: ['Expense', 'Income', 'Cancel'],
-        cancelButtonIndex: 2,
-      },
-      (selectedIndex) => {
-        if (selectedIndex === 0) {
-          setFormData(prev => ({ ...prev, type: 'EXPENSE' }));
-        } else if (selectedIndex === 1) {
-          setFormData(prev => ({ ...prev, type: 'INCOME' }));
-        }
-      }
-    );
-  };
-
-
-  const openSourceSelectorIOS = () => {
-    if (sources.length === 0) {
-      Alert.alert('No Sources', 'Please create a source first.');
-      return;
-    }
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: 'Source',
-        options: [...sources.map(s => s.name), 'Cancel'],
-        cancelButtonIndex: sources.length,
-      },
-      (selectedIndex) => {
-        if (selectedIndex >= 0 && selectedIndex < sources.length) {
-          setFormData(prev => ({ ...prev, sourceId: String(sources[selectedIndex].id) }));
-        }
-      }
-    );
-  };
 
 
   const renderFormModal = (
@@ -286,17 +230,20 @@ export const TransactionsScreen: React.FC = () => {
     visible: boolean,
     onClose: () => void,
     onSubmit: () => void
-  ) => (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>{title}</Text>
-          <ScrollView style={styles.modalContent} contentContainerStyle={styles.modalContentContainer}>
+  ) => {
+    if (!visible) return null;
+
+    return (
+      <div
+        className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-6"
+        onClick={onClose}
+      >
+        <div
+          className="bg-white rounded-xl p-5 max-w-2xl w-full max-h-[90vh] flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h2 className="text-xl font-bold text-gray-900 mb-4">{title}</h2>
+          <div className="overflow-y-auto max-h-[60vh] mb-4 pr-2">
             <Input
               label="Title"
               value={formData.title}
@@ -323,186 +270,141 @@ export const TransactionsScreen: React.FC = () => {
               placeholder="YYYY-MM-DD"
             />
 
-            <View style={styles.pickerGroup}>
-              <Text style={styles.pickerLabel}>Type</Text>
-              {isIOS ? (
-                <TouchableOpacity
-                  style={styles.iosPickerField}
-                  onPress={openTypeSelectorIOS}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.iosPickerValue}>{getTypeLabel(formData.type)}</Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.pickerWrapper}>
-                  <Picker
-                    selectedValue={formData.type}
-                    onValueChange={(value) =>
-                      setFormData(prev => ({ ...prev, type: value as 'EXPENSE' | 'INCOME' }))
-                    }
-                    style={styles.picker}
-                  >
-                    <Picker.Item label="Expense" value="EXPENSE" />
-                    <Picker.Item label="Income" value="INCOME" />
-                  </Picker>
-                </View>
-              )}
-            </View>
+            <div className="mb-4">
+              <label className="block text-sm font-semibold mb-2 text-gray-700">Type</label>
+              <select
+                value={formData.type}
+                onChange={(e) =>
+                  setFormData(prev => ({ ...prev, type: e.target.value as 'EXPENSE' | 'INCOME' }))
+                }
+                className="w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="EXPENSE">Expense</option>
+                <option value="INCOME">Income</option>
+              </select>
+            </div>
 
-            <View style={styles.pickerGroup}>
-              <Text style={styles.pickerLabel}>Tags {formData.tagIds.length > 0 && `(${formData.tagIds.length} selected)`}</Text>
+            <div className="mb-4">
+              <label className="block text-sm font-semibold mb-2 text-gray-700">
+                Tags {formData.tagIds.length > 0 && `(${formData.tagIds.length} selected)`}
+              </label>
               {tags.length === 0 ? (
-                <Text style={styles.helperText}>No tags available. Please create tags first.</Text>
+                <p className="text-sm text-gray-600">No tags available. Please create tags first.</p>
               ) : (
-                <View style={styles.tagsContainer}>
+                <div className="mt-2">
                   {favoriteTags.length > 0 && (
                     <>
-                      <Text style={styles.tagsSectionLabel}>⭐ Favorites</Text>
-                      <View style={styles.tagsRow}>
+                      <p className="text-xs font-semibold text-gray-600 mb-2 mt-3">⭐ Favorites</p>
+                      <div className="flex flex-wrap gap-2 mb-3">
                         {favoriteTags
                           .filter(t => t.type === formData.type)
                           .map(tag => (
-                            <TouchableOpacity
+                            <button
                               key={tag.id}
-                              style={[
-                                styles.tagChip,
-                                isTagSelected(tag.id) && { backgroundColor: tag.color, borderColor: tag.color },
-                                !isTagSelected(tag.id) && { borderColor: tag.color },
-                              ]}
-                              onPress={() => toggleTagSelection(tag.id)}
+                              type="button"
+                              onClick={() => toggleTagSelection(tag.id)}
+                              className={`flex items-center py-2 px-3 rounded-full border-2 transition-colors ${
+                                isTagSelected(tag.id)
+                                  ? 'text-white font-semibold'
+                                  : 'bg-white text-gray-800'
+                              }`}
+                              style={{
+                                backgroundColor: isTagSelected(tag.id) ? tag.color : 'white',
+                                borderColor: tag.color,
+                              }}
                             >
-                              <Text style={styles.tagIcon}>{tag.icon}</Text>
-                              <Text
-                                style={[
-                                  styles.tagName,
-                                  isTagSelected(tag.id) && styles.tagNameSelected,
-                                ]}
-                              >
-                                {tag.name}
-                              </Text>
-                            </TouchableOpacity>
+                              <span className="text-sm mr-1.5">{tag.icon}</span>
+                              <span className="text-sm">{tag.name}</span>
+                            </button>
                           ))}
-                      </View>
+                      </div>
                     </>
                   )}
-                  <Text style={styles.tagsSectionLabel}>
+                  <p className="text-xs font-semibold text-gray-600 mb-2">
                     {formData.type === 'EXPENSE' ? 'Expense' : 'Income'} Tags
-                  </Text>
-                  <View style={styles.tagsRow}>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
                     {tags
                       .filter(t => t.type === formData.type && !favoriteTags.some(ft => ft.id === t.id))
                       .map(tag => (
-                        <TouchableOpacity
+                        <button
                           key={tag.id}
-                          style={[
-                            styles.tagChip,
-                            isTagSelected(tag.id) && { backgroundColor: tag.color, borderColor: tag.color },
-                            !isTagSelected(tag.id) && { borderColor: tag.color },
-                          ]}
-                          onPress={() => toggleTagSelection(tag.id)}
+                          type="button"
+                          onClick={() => toggleTagSelection(tag.id)}
+                          className={`flex items-center py-2 px-3 rounded-full border-2 transition-colors ${
+                            isTagSelected(tag.id)
+                              ? 'text-white font-semibold'
+                              : 'bg-white text-gray-800'
+                          }`}
+                          style={{
+                            backgroundColor: isTagSelected(tag.id) ? tag.color : 'white',
+                            borderColor: tag.color,
+                          }}
                         >
-                          <Text style={styles.tagIcon}>{tag.icon}</Text>
-                          <Text
-                            style={[
-                              styles.tagName,
-                              isTagSelected(tag.id) && styles.tagNameSelected,
-                            ]}
-                          >
-                            {tag.name}
-                          </Text>
-                        </TouchableOpacity>
+                          <span className="text-sm mr-1.5">{tag.icon}</span>
+                          <span className="text-sm">{tag.name}</span>
+                        </button>
                       ))}
-                  </View>
-                </View>
+                  </div>
+                </div>
               )}
-            </View>
+            </div>
 
-            <View style={styles.pickerGroup}>
-              <Text style={styles.pickerLabel}>Source</Text>
-              {isIOS ? (
-                <TouchableOpacity
-                  style={styles.iosPickerField}
-                  onPress={openSourceSelectorIOS}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.iosPickerValue,
-                      !formData.sourceId && styles.iosPickerPlaceholder,
-                    ]}
-                  >
-                    {formData.sourceId
-                      ? getSourceLabel(formData.sourceId)
-                      : sources.length === 0
-                        ? 'No sources available'
-                        : 'Select source'}
-                  </Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.pickerWrapper}>
-                  <Picker
-                    selectedValue={formData.sourceId || defaultSourceId}
-                    onValueChange={(value) =>
-                      setFormData(prev => ({ ...prev, sourceId: String(value) }))
-                    }
-                    style={styles.picker}
-                  >
-                    {sources.length === 0 ? (
-                      <Picker.Item label="No sources available" value="" enabled={false} />
-                    ) : (
-                      sources.map(source => (
-                        <Picker.Item key={source.id} label={source.name} value={String(source.id)} />
-                      ))
-                    )}
-                  </Picker>
-                </View>
-              )}
-            </View>
-          </ScrollView>
-          <View style={styles.modalButtons}>
-            <View style={styles.modalButton}>
+            <div className="mb-4">
+              <label className="block text-sm font-semibold mb-2 text-gray-700">Source</label>
+              <select
+                value={formData.sourceId || defaultSourceId}
+                onChange={(e) =>
+                  setFormData(prev => ({ ...prev, sourceId: String(e.target.value) }))
+                }
+                className="w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                disabled={sources.length === 0}
+              >
+                {sources.length === 0 ? (
+                  <option value="">No sources available</option>
+                ) : (
+                  sources.map(source => (
+                    <option key={source.id} value={String(source.id)}>
+                      {source.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 mt-4">
+            <div className="flex-1">
               <Button
                 title="Cancel"
                 onPress={onClose}
                 variant="secondary"
                 disabled={submitting}
               />
-            </View>
-            <View style={styles.modalButton}>
+            </div>
+            <div className="flex-1">
               <Button
                 title="Save"
                 onPress={onSubmit}
                 loading={submitting}
                 disabled={submitting}
               />
-            </View>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
 
   const handleDelete = async (id: number) => {
-    Alert.alert(
-      'Delete Transaction',
-      'Are you sure you want to delete this transaction?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await transactionApi.delete(id);
-              setTransactions(transactions.filter(t => t.id !== id));
-            } catch (error) {
-              Alert.alert('Error', 'Failed to delete transaction');
-            }
-          },
-        },
-      ]
-    );
+    if (window.confirm('Are you sure you want to delete this transaction?')) {
+      try {
+        await transactionApi.delete(id);
+        setTransactions(transactions.filter(t => t.id !== id));
+      } catch (error) {
+        window.alert('Error: Failed to delete transaction');
+      }
+    }
   };
 
   const toggleTagFilter = (tagId: number) => {
@@ -537,550 +439,215 @@ export const TransactionsScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3b82f6" />
-      </View>
+      <div className="flex-1 flex items-center justify-center bg-gray-100">
+        <svg
+          className="animate-spin h-12 w-12 text-blue-600"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          ></circle>
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+          ></path>
+        </svg>
+      </div>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Transactions</Text>
-      </View>
+    <div className="flex-1 bg-gray-100 flex flex-col">
+      <div className="bg-blue-600 p-6">
+        <h1 className="text-3xl font-bold text-white">Transactions</h1>
+      </div>
 
-      <ScrollView style={styles.content}>
-        <View style={styles.actionsRow}>
+      <div className="flex-1 overflow-auto p-4">
+        <div className="mb-4">
           <Button
             title="Add Transaction"
             onPress={openCreateModal}
             disabled={!canManageTransactions}
           />
-        </View>
+        </div>
         {!canManageTransactions && (
-          <View style={styles.helperContainer}>
-            <Text style={styles.helperText}>
+          <div className="bg-blue-100 rounded-lg p-3 mb-4">
+            <p className="text-blue-900 text-sm">
               Add at least one tag and one source before creating transactions.
-            </Text>
-          </View>
+            </p>
+          </div>
         )}
         {favoriteTags.length > 0 && (
           <Card>
-            <Text style={styles.favoritesTitle}>⭐ Favorite Tags</Text>
-            <View style={styles.favoritesContainer}>
+            <h2 className="text-base font-semibold text-gray-800 mb-3">⭐ Favorite Tags</h2>
+            <div className="flex flex-wrap gap-2">
               {favoriteTags.map((tag) => (
-                <TouchableOpacity
+                <button
                   key={tag.id}
-                  style={[styles.favoriteChip, { borderColor: tag.color }]}
-                  onPress={() => {
+                  type="button"
+                  onClick={() => {
                     toggleTagSelection(tag.id);
                     if (!isCreateModalVisible) {
                       openCreateModal();
                     }
                   }}
+                  className="flex items-center py-2 px-3 rounded-full border-2 bg-white"
+                  style={{ borderColor: tag.color }}
                 >
-                  <Text style={styles.favoriteIcon}>{tag.icon}</Text>
-                  <Text style={styles.favoriteName}>{tag.name}</Text>
-                </TouchableOpacity>
+                  <span className="text-base mr-1.5">{tag.icon}</span>
+                  <span className="text-sm font-medium text-gray-800">{tag.name}</span>
+                </button>
               ))}
-            </View>
+            </div>
           </Card>
         )}
         {selectedTagFilters.length > 0 && (
           <Card>
-            <Text style={styles.favoritesTitle}>Tag Filters</Text>
-            <View style={styles.tagsContainer}>
-              <View style={styles.tagsRow}>
-                {selectedTagFilters.map(tagId => {
-                  const tag = tags.find(t => t.id === tagId);
-                  if (!tag) return null;
-                  return (
-                    <TouchableOpacity
-                      key={tag.id}
-                      style={[styles.tagChip, { borderColor: tag.color }]}
-                      onPress={() => toggleTagFilter(tag.id)}
-                    >
-                      <Text style={styles.tagIcon}>{tag.icon}</Text>
-                      <Text style={styles.tagName}>{tag.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
+            <h2 className="text-base font-semibold text-gray-800 mb-3">Tag Filters</h2>
+            <div className="flex flex-wrap gap-2">
+              {selectedTagFilters.map(tagId => {
+                const tag = tags.find(t => t.id === tagId);
+                if (!tag) return null;
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => toggleTagFilter(tag.id)}
+                    className="flex items-center py-2 px-3 rounded-full border-2 bg-white"
+                    style={{ borderColor: tag.color }}
+                  >
+                    <span className="text-sm mr-1.5">{tag.icon}</span>
+                    <span className="text-sm font-medium text-gray-800">{tag.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </Card>
         )}
         {selectedSourceFilters.length > 0 && (
           <Card>
-            <Text style={styles.favoritesTitle}>Source Filters</Text>
-            <View style={styles.tagsContainer}>
-              <View style={styles.tagsRow}>
-                {selectedSourceFilters.map(sourceId => {
-                  const source = sources.find(s => s.id === sourceId);
-                  if (!source) return null;
-                  return (
-                    <TouchableOpacity
-                      key={source.id}
-                      style={[styles.sourceFilterChip]}
-                      onPress={() => toggleSourceFilter(source.id)}
-                    >
-                      <Text style={styles.sourceFilterIcon}>{source.icon || '💳'}</Text>
-                      <Text style={styles.sourceFilterName}>{source.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
+            <h2 className="text-base font-semibold text-gray-800 mb-3">Source Filters</h2>
+            <div className="flex flex-wrap gap-2">
+              {selectedSourceFilters.map(sourceId => {
+                const source = sources.find(s => s.id === sourceId);
+                if (!source) return null;
+                return (
+                  <button
+                    key={source.id}
+                    type="button"
+                    onClick={() => toggleSourceFilter(source.id)}
+                    className="flex items-center py-2 px-3 rounded-full border-2 border-green-500 bg-white"
+                  >
+                    <span className="text-sm mr-1.5">{source.icon || '💳'}</span>
+                    <span className="text-sm font-medium text-gray-800">{source.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </Card>
         )}
         {filteredTransactions.length === 0 ? (
           <Card>
-            <Text style={styles.emptyText}>
+            <p className="text-lg font-semibold text-gray-600 text-center mb-2">
               {transactions.length === 0 
                 ? 'No transactions yet' 
                 : 'No transactions match the selected filters'}
-            </Text>
-            <Text style={styles.emptySubtext}>
+            </p>
+            <p className="text-sm text-gray-400 text-center">
               {transactions.length === 0 
                 ? 'Add your first transaction to get started' 
                 : 'Try adjusting your filters'}
-            </Text>
+            </p>
           </Card>
         ) : (
           filteredTransactions.map((transaction) => {
             const transactionTags = tags.filter(t => transaction.tagIds.includes(t.id));
             const source = sources.find(s => s.id === transaction.sourceId);
-            const isWeb = Platform.OS === 'web';
             return (
               <Card key={transaction.id}>
-                <View style={isWeb ? styles.transactionRow : styles.transactionColumn}>
-                  <View style={[styles.transactionHeader, isWeb && styles.transactionHeaderWeb]}>
-                    <TouchableOpacity
-                      style={styles.transactionInfo}
-                      onPress={() => openEditModal(transaction)}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={styles.transactionTitle}>
-                        {transaction.title}
-                      </Text>
-                      {transaction.description && (
-                        <Text style={styles.transactionDescription} numberOfLines={2}>
-                          {transaction.description}
-                        </Text>
-                      )}
-                      <Text style={styles.transactionMeta}>
-                        {new Date(transaction.date).toLocaleDateString()}
-                      </Text>
-                      {isWeb && transactionTags.length > 0 && (
-                        <View style={styles.transactionTagsContainer}>
-                          {transactionTags.map(tag => (
-                            <TouchableOpacity
-                              key={tag.id}
-                              style={[styles.transactionTagChip, { borderColor: tag.color }]}
-                              onPress={(e) => {
-                                e.stopPropagation();
-                                toggleTagFilter(tag.id);
-                              }}
-                              activeOpacity={0.7}
-                            >
-                              <Text style={styles.transactionTagIcon}>{tag.icon}</Text>
-                              <Text style={styles.transactionTagName}>{tag.name}</Text>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-                      )}
-                      {isWeb && (
-                        <TouchableOpacity
-                          style={styles.sourceBadge}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            if (source) toggleSourceFilter(source.id);
-                          }}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
-                          <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
-                        </TouchableOpacity>
-                      )}
-                    </TouchableOpacity>
-                    <View style={styles.transactionRightSection}>
-                      <Text
-                        style={[
-                          styles.transactionAmount,
-                          transaction.type === 'INCOME' ? styles.incomeText : styles.expenseText,
-                        ]}
+                <div className="flex items-start">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(transaction)}
+                    className="flex-1 mr-4 text-left hover:opacity-70 transition-opacity"
+                  >
+                    <h3 className="text-lg font-semibold text-gray-800 mb-1">
+                      {transaction.title}
+                    </h3>
+                    {transaction.description && (
+                      <p className="text-sm text-gray-600 mb-1 line-clamp-2">
+                        {transaction.description}
+                      </p>
+                    )}
+                    <p className="text-sm text-gray-600 mb-2">
+                      {new Date(transaction.date).toLocaleDateString()}
+                    </p>
+                    {transactionTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        {transactionTags.map(tag => (
+                          <button
+                            key={tag.id}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleTagFilter(tag.id);
+                            }}
+                            className="flex items-center py-1 px-2 rounded-lg border bg-gray-50 text-xs"
+                            style={{ borderColor: tag.color }}
+                          >
+                            <span className="text-xs mr-1">{tag.icon}</span>
+                            <span className="text-xs text-gray-700 font-medium">{tag.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {source && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSourceFilter(source.id);
+                        }}
+                        className="flex items-center py-1 px-2 bg-green-50 rounded text-xs mt-1"
                       >
-                        {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.deleteButtonInline}
-                        onPress={() => handleDelete(transaction.id)}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={styles.deleteButtonText}>Delete</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                  {!isWeb && transactionTags.length > 0 && (
-                    <View style={styles.transactionTagsContainer}>
-                      {transactionTags.map(tag => (
-                        <TouchableOpacity
-                          key={tag.id}
-                          style={[styles.transactionTagChip, { borderColor: tag.color }]}
-                          onPress={() => toggleTagFilter(tag.id)}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={styles.transactionTagIcon}>{tag.icon}</Text>
-                          <Text style={styles.transactionTagName}>{tag.name}</Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  )}
-                  {!isWeb && (
-                    <TouchableOpacity
-                      style={styles.sourceBadge}
-                      onPress={() => source && toggleSourceFilter(source.id)}
-                      activeOpacity={0.7}
+                        <span className="text-xs mr-1">{source.icon || '💳'}</span>
+                        <span className="text-xs text-green-800 font-medium">{source.name}</span>
+                      </button>
+                    )}
+                  </button>
+                  <div className="flex flex-col items-end">
+                    <p
+                      className={`text-lg font-bold ${
+                        transaction.type === 'INCOME' ? 'text-green-600' : 'text-red-500'
+                      }`}
                     >
-                      <Text style={styles.sourceIcon}>{source?.icon || '💳'}</Text>
-                      <Text style={styles.sourceName}>{source?.name || 'Unknown Source'}</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
+                      {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(transaction.id)}
+                      className="mt-2 px-2 py-1 bg-red-500 text-white text-xs font-semibold rounded hover:bg-red-600 transition-colors"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
               </Card>
             );
           })
         )}
-      </ScrollView>
+      </div>
       {renderFormModal('Add Transaction', isCreateModalVisible, closeCreateModal, handleCreate)}
       {renderFormModal('Update Transaction', isEditModalVisible, closeEditModal, handleUpdate)}
-    </View>
+    </div>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f3f4f6',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f3f4f6',
-  },
-  header: {
-    padding: 24,
-    backgroundColor: '#3b82f6',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  content: {
-    flex: 1,
-    padding: 16,
-  },
-  transactionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  transactionColumn: {
-    flexDirection: 'column',
-  },
-  transactionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 8,
-  },
-  transactionHeaderWeb: {
-    flex: 1,
-    marginBottom: 0,
-    marginRight: 16,
-  },
-  transactionInfo: {
-    flex: 1,
-    minWidth: 0,
-    marginRight: Platform.OS === 'web' ? 16 : 8,
-  },
-  transactionRightSection: {
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    justifyContent: 'flex-start',
-  },
-  deleteButtonInline: {
-    marginTop: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    backgroundColor: '#ef4444',
-    borderRadius: 4,
-  },
-  deleteButtonText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  deleteButtonWeb: {
-    alignSelf: 'center',
-  },
-  deleteButtonMobile: {
-    // No additional styling needed - spacing comes from transactionHeader marginBottom
-  },
-  transactionTitle: {
-    fontSize: Platform.OS === 'web' ? 18 : 16,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 4,
-  },
-  transactionDescription: {
-    fontSize: Platform.OS === 'web' ? 14 : 12,
-    color: '#6b7280',
-    marginBottom: 4,
-    marginTop: 2,
-  },
-  transactionMeta: {
-    fontSize: 14,
-    color: '#6b7280',
-  },
-  transactionAmount: {
-    fontSize: Platform.OS === 'web' ? 20 : 18,
-    fontWeight: 'bold',
-    flexShrink: 0,
-  },
-  incomeText: {
-    color: '#10b981',
-  },
-  expenseText: {
-    color: '#ef4444',
-  },
-  actionsRow: {
-    marginBottom: 16,
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#6b7280',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: '#9ca3af',
-    textAlign: 'center',
-  },
-  sourceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    backgroundColor: '#f0fdf4',
-    borderRadius: 4,
-    alignSelf: 'flex-start',
-  },
-  sourceIcon: {
-    fontSize: 14,
-    marginRight: 4,
-  },
-  sourceName: {
-    fontSize: 12,
-    color: '#166534',
-    fontWeight: '500',
-  },
-  helperContainer: {
-    backgroundColor: '#dbeafe',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  helperText: {
-    color: '#1d4ed8',
-    fontSize: 14,
-  },
-  favoritesTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 12,
-  },
-  favoritesContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  favoriteChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 2,
-    backgroundColor: '#ffffff',
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  favoriteIcon: {
-    fontSize: 16,
-    marginRight: 6,
-  },
-  favoriteName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1f2937',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 20,
-    maxHeight: '90%',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 16,
-  },
-  modalContent: {
-    maxHeight: 360,
-  },
-  modalContentContainer: {
-    paddingBottom: 8,
-  },
-  pickerGroup: {
-    marginBottom: 16,
-  },
-  pickerLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-    color: '#374151',
-  },
-  pickerWrapper: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    overflow: 'hidden',
-    minHeight: 56,
-  },
-  picker: {
-    width: '100%',
-    height: Platform.OS === 'android' ? 56 : 48,
-  },
-  iosPickerField: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    backgroundColor: '#ffffff',
-  },
-  iosPickerValue: {
-    fontSize: 16,
-    color: '#111827',
-  },
-  iosPickerPlaceholder: {
-    color: '#9ca3af',
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: 16,
-  },
-  modalButton: {
-    flex: 1,
-    marginHorizontal: 4,
-  },
-  tagsContainer: {
-    marginTop: 8,
-  },
-  tagsSectionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#6b7280',
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  tagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 8,
-  },
-  tagChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 2,
-    backgroundColor: '#ffffff',
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  tagIcon: {
-    fontSize: 14,
-    marginRight: 6,
-  },
-  tagName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1f2937',
-  },
-  tagNameSelected: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  transactionTagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  transactionTagChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    backgroundColor: '#f9fafb',
-    marginRight: 6,
-    marginBottom: 4,
-  },
-  transactionTagIcon: {
-    fontSize: 12,
-    marginRight: 4,
-  },
-  transactionTagName: {
-    fontSize: 12,
-    color: '#374151',
-    fontWeight: '500',
-  },
-  sourceFilterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: '#10b981',
-    backgroundColor: '#ffffff',
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  sourceFilterIcon: {
-    fontSize: 14,
-    marginRight: 6,
-  },
-  sourceFilterName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1f2937',
-  },
-});
 
