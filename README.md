@@ -428,8 +428,63 @@ spring.jpa.show-sql=true
 
 Server starts on `http://localhost:8080`
 
+#### Docker Deployment (Recommended)
+
+**Using Docker Compose (Easiest):**
+```bash
+# Build and start all services (PostgreSQL + Backend)
+docker-compose up --build
+
+# Server available at http://localhost:8080
+# PostgreSQL at localhost:5432
+# Swagger UI at http://localhost:8080/swagger-ui.html
+
+# Run in detached mode
+docker-compose up -d
+
+# Stop services
+docker-compose down
+
+# Stop and remove volumes
+docker-compose down -v
+```
+
+**Using Docker Compose - PostgreSQL Only:**
+```bash
+# Start only PostgreSQL database
+docker-compose up postgres
+
+# In another terminal, run backend locally
+./gradlew bootRun
+```
+
+**Individual Docker Build:**
+```bash
+# Build Docker image
+docker build -t expense-tracker-server .
+
+# Run with external PostgreSQL
+docker run -p 8080:8080 \
+  -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/expense_tracker \
+  -e SPRING_DATASOURCE_USERNAME=expense_user \
+  -e SPRING_DATASOURCE_PASSWORD=expense_password \
+  expense-tracker-server
+
+# Run with Docker Compose network
+docker-compose up postgres -d
+docker run -p 8080:8080 --network budget-manager-bie-tjv_default \
+  -e SPRING_PROFILES_ACTIVE=docker \
+  expense-tracker-server
+```
+
+**Docker Environment Variables:**
+- `SPRING_DATASOURCE_URL` - PostgreSQL connection URL
+- `SPRING_DATASOURCE_USERNAME` - Database username
+- `SPRING_DATASOURCE_PASSWORD` - Database password
+- `SPRING_PROFILES_ACTIVE` - Active Spring profile (default, docker, test)
+
 ### Repository
-- **GitLab:** `gitlab.fit.cvut.cz/[username]/expense-tracker-server`
+- **GitLab:** `gitlab.fit.cvut.cz/hsiaogen/budget-manager-bie-tjv`
 
 ---
 
@@ -529,8 +584,54 @@ The application will start on `http://localhost:3000` (or the next available por
 #### Production Build
 ```bash
 cd frontend
+
+# Build for production
 npm run build
-# Deploy dist/ folder to your web server
+
+# Output will be in frontend/dist/ folder
+
+# Preview production build locally
+npm run preview
+```
+
+**Docker Deployment (Production):**
+```bash
+cd frontend
+
+# Build Docker image
+docker build -t expense-tracker-client .
+
+# Run with nginx
+docker run -p 80:80 expense-tracker-client
+
+# Access at http://localhost
+```
+
+**Manual Nginx Deployment:**
+```bash
+# After building (npm run build)
+cd dist
+
+# Copy to nginx web root
+sudo cp -r * /var/www/html/
+
+# Or use the included nginx.conf
+sudo cp ../nginx.conf /etc/nginx/sites-available/expense-tracker
+sudo ln -s /etc/nginx/sites-available/expense-tracker /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+**Environment Configuration for Production:**
+
+Create `.env.production` in the frontend directory:
+```env
+VITE_API_BASE_URL=https://your-api-domain.com/api
+```
+
+Then build with:
+```bash
+npm run build
 ```
 
 ---
