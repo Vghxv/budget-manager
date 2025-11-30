@@ -6,7 +6,10 @@ plugins {
 
 group = 'cz.cvut.fit'
 version = '1.0.0'
-sourceCompatibility = '17'
+
+java {
+    sourceCompatibility = '17'
+}
 
 configurations {
     compileOnly {
