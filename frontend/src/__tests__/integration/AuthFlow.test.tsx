@@ -88,7 +88,7 @@ describe('AuthFlow Integration', () => {
     
     (api.userApi.getProfile as any).mockResolvedValue(mockUserData);
     
-    let currentUser = mockUserData;
+    let currentUser: typeof mockUserData | null = mockUserData;
     (useAuth as any).mockReturnValue({
       get user() { return currentUser; },
       login: mockLogin,
