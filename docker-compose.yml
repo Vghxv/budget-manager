@@ -23,9 +23,9 @@ services:
     container_name: expense-tracker-backend
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
+      DB_USERNAME: ${DB_USERNAME:-expense_user}
+      DB_PASSWORD: ${DB_PASSWORD:-expense_password}
+      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production-minimum-256-bits}
     ports:
       - "8080:8080"
     depends_on:

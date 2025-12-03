@@ -431,23 +431,45 @@ Server starts on `http://localhost:8080`
 #### Docker Deployment (Recommended)
 
 **Using Docker Compose (Easiest):**
-```bash
-# Build and start all services (PostgreSQL + Backend)
-docker-compose up --build
 
-# Server available at http://localhost:8080
-# PostgreSQL at localhost:5432
-# Swagger UI at http://localhost:8080/swagger-ui.html
+1. **Optional: Configure Environment Variables**
+   
+   For production or custom configuration, you can set environment variables:
+   
+   ```bash
+   # Option 1: Create a .env file (recommended)
+   cp .env.example .env
+   # Edit .env with your values
+   
+   # Option 2: Set environment variables directly
+   export DB_USERNAME=your_db_user
+   export DB_PASSWORD=your_db_password
+   export JWT_SECRET=your-secure-jwt-secret
+   ```
+   
+   **Note:** Default values are provided in `docker-compose.yml` for development:
+   - `DB_USERNAME` defaults to `expense_user`
+   - `DB_PASSWORD` defaults to `expense_password`
+   - `JWT_SECRET` defaults to a placeholder (change in production!)
 
-# Run in detached mode
-docker-compose up -d
+2. **Start Services:**
+   ```bash
+   # Build and start all services (PostgreSQL + Backend)
+   docker-compose up --build
 
-# Stop services
-docker-compose down
+   # Server available at http://localhost:8080
+   # PostgreSQL at localhost:5432
+   # Swagger UI at http://localhost:8080/swagger-ui.html
 
-# Stop and remove volumes
-docker-compose down -v
-```
+   # Run in detached mode
+   docker-compose up -d
+
+   # Stop services
+   docker-compose down
+
+   # Stop and remove volumes
+   docker-compose down -v
+   ```
 
 **Using Docker Compose - PostgreSQL Only:**
 ```bash
