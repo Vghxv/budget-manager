@@ -61,7 +61,13 @@ export const TransactionsScreen: React.FC = () => {
         favoriteApi.getAll(user.id),
       ]);
       
-      setTransactions(transactionsData);
+      // Normalize transactions to ensure tagIds is always an array
+      const normalizedTransactions = transactionsData.map(t => ({
+        ...t,
+        tagIds: Array.isArray(t.tagIds) ? t.tagIds : [],
+      }));
+      
+      setTransactions(normalizedTransactions);
       setTags(tagsData);
       setSources(sourcesData);
       setFavoriteTags(favoritesData);
@@ -74,25 +80,47 @@ export const TransactionsScreen: React.FC = () => {
   };
 
   const resetForm = (overrides?: Partial<TransactionFormState>) => {
-    setFormData({
-      title: '',
-      description: '',
-      amount: '',
-      date: new Date().toISOString().split('T')[0],
-      type: 'EXPENSE',
-      tagIds: overrides?.tagIds ?? [],
-      sourceId: overrides?.sourceId ?? defaultSourceId,
-      ...overrides,
-    });
+    try {
+      const finalSourceId = (overrides?.sourceId !== undefined && overrides.sourceId !== null) 
+        ? overrides.sourceId 
+        : defaultSourceId;
+      setFormData({
+        title: '',
+        description: '',
+        amount: '',
+        date: new Date().toISOString().split('T')[0],
+        type: 'EXPENSE',
+        tagIds: [],
+        ...overrides,
+        sourceId: finalSourceId,
+      });
+    } catch (error) {
+      console.error('Error resetting form:', error);
+      // Fallback to safe defaults
+      setFormData({
+        title: '',
+        description: '',
+        amount: '',
+        date: new Date().toISOString().split('T')[0],
+        type: 'EXPENSE',
+        tagIds: overrides?.tagIds ?? [],
+        sourceId: defaultSourceId || '',
+      });
+    }
   };
 
   const openCreateModal = (initialTagIds?: number[]) => {
-    if (!canManageTransactions) {
-      window.alert('Unavailable: Please ensure you have at least one tag and one source before creating a transaction.');
-      return;
+    try {
+      if (!canManageTransactions) {
+        window.alert('Unavailable: Please ensure you have at least one tag and one source before creating a transaction.');
+        return;
+      }
+      resetForm({ tagIds: initialTagIds ?? [] });
+      setCreateModalVisible(true);
+    } catch (error) {
+      console.error('Error opening create modal:', error);
+      window.alert('Error: Failed to open transaction form. Please try again.');
     }
-    resetForm({ tagIds: initialTagIds ?? [] });
-    setCreateModalVisible(true);
   };
 
   const closeCreateModal = () => {
@@ -123,23 +151,23 @@ export const TransactionsScreen: React.FC = () => {
   };
 
   const validateForm = () => {
-    if (!formData.title.trim()) {
+    if (!formData.title || !formData.title.trim()) {
       window.alert('Validation Error: Title is required.');
       return false;
     }
-    if (!formData.amount.trim() || Number.isNaN(Number(formData.amount))) {
+    if (!formData.amount || !formData.amount.trim() || Number.isNaN(Number(formData.amount))) {
       window.alert('Validation Error: Amount must be a valid number.');
       return false;
     }
-    if (!formData.date.trim()) {
+    if (!formData.date || !formData.date.trim()) {
       window.alert('Validation Error: Date is required.');
       return false;
     }
-    if (!formData.tagIds || formData.tagIds.length === 0) {
+    if (!formData.tagIds || !Array.isArray(formData.tagIds) || formData.tagIds.length === 0) {
       window.alert('Validation Error: Please select at least one tag.');
       return false;
     }
-    if (!formData.sourceId) {
+    if (!formData.sourceId || !formData.sourceId.trim()) {
       window.alert('Validation Error: Please select a source.');
       return false;
     }
@@ -161,7 +189,12 @@ export const TransactionsScreen: React.FC = () => {
         tagIds: formData.tagIds,
         sourceId: Number(formData.sourceId),
       });
-      setTransactions(prev => [newTransaction, ...prev]);
+      // Normalize the new transaction to ensure tagIds is always an array
+      const normalizedTransaction = {
+        ...newTransaction,
+        tagIds: Array.isArray(newTransaction.tagIds) ? newTransaction.tagIds : [],
+      };
+      setTransactions(prev => [normalizedTransaction, ...prev]);
       closeCreateModal();
     } catch (error) {
       console.error('Error creating transaction:', error);
@@ -186,9 +219,14 @@ export const TransactionsScreen: React.FC = () => {
         tagIds: formData.tagIds,
         sourceId: Number(formData.sourceId),
       });
+      // Normalize the updated transaction to ensure tagIds is always an array
+      const normalizedUpdatedTransaction = {
+        ...updatedTransaction,
+        tagIds: Array.isArray(updatedTransaction.tagIds) ? updatedTransaction.tagIds : [],
+      };
       setTransactions(prev =>
         prev.map(transaction =>
-          transaction.id === updatedTransaction.id ? updatedTransaction : transaction
+          transaction.id === normalizedUpdatedTransaction.id ? normalizedUpdatedTransaction : transaction
         )
       );
       closeEditModal();
@@ -204,7 +242,7 @@ export const TransactionsScreen: React.FC = () => {
 
   const toggleTagSelection = (tagId: number) => {
     setFormData(prev => {
-      const currentTagIds = prev.tagIds || [];
+      const currentTagIds = Array.isArray(prev.tagIds) ? prev.tagIds : [];
       if (currentTagIds.includes(tagId)) {
         return { ...prev, tagIds: currentTagIds.filter(id => id !== tagId) };
       } else {
@@ -214,7 +252,7 @@ export const TransactionsScreen: React.FC = () => {
   };
 
   const isTagSelected = (tagId: number) => {
-    return formData.tagIds.includes(tagId);
+    return Array.isArray(formData.tagIds) && formData.tagIds.includes(tagId);
   };
 
   const getSourceLabel = (id: string) => {
@@ -285,7 +323,7 @@ export const TransactionsScreen: React.FC = () => {
 
             <div className="mb-4">
               <label className="block text-sm font-semibold mb-2 text-gray-700">
-                Tags {formData.tagIds.length > 0 && `(${formData.tagIds.length} selected)`}
+                Tags {Array.isArray(formData.tagIds) && formData.tagIds.length > 0 && `(${formData.tagIds.length} selected)`}
               </label>
               {tags.length === 0 ? (
                 <p className="text-sm text-gray-600">No tags available. Please create tags first.</p>
@@ -429,7 +467,7 @@ export const TransactionsScreen: React.FC = () => {
   const filteredTransactions = useMemo(() => {
     return transactions.filter(transaction => {
       const matchesTagFilter = selectedTagFilters.length === 0 || 
-        transaction.tagIds.some(id => selectedTagFilters.includes(id));
+        (Array.isArray(transaction.tagIds) && transaction.tagIds.some(id => selectedTagFilters.includes(id)));
       const matchesSourceFilter = selectedSourceFilters.length === 0 || 
         selectedSourceFilters.includes(transaction.sourceId);
       return matchesTagFilter && matchesSourceFilter;
@@ -569,7 +607,7 @@ export const TransactionsScreen: React.FC = () => {
           </Card>
         ) : (
           filteredTransactions.map((transaction) => {
-            const transactionTags = tags.filter(t => transaction.tagIds.includes(t.id));
+            const transactionTags = tags.filter(t => Array.isArray(transaction.tagIds) && transaction.tagIds.includes(t.id));
             const source = sources.find(s => s.id === transaction.sourceId);
             return (
               <Card key={transaction.id}>
