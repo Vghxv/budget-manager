@@ -38,7 +38,7 @@ describe('SourcesScreen', () => {
     render(<SourcesScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Sources')).toBeInTheDocument();
+      expect(screen.getByText('Money Sources')).toBeInTheDocument();
     });
   });
 
@@ -56,7 +56,7 @@ describe('SourcesScreen', () => {
     render(<SourcesScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Sources')).toBeInTheDocument();
+      expect(screen.getByText('Money Sources')).toBeInTheDocument();
     });
   });
 
@@ -67,7 +67,7 @@ describe('SourcesScreen', () => {
     render(<SourcesScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Sources')).toBeInTheDocument();
+      expect(screen.getByText('Money Sources')).toBeInTheDocument();
     });
   });
 
@@ -98,7 +98,7 @@ describe('SourcesScreen', () => {
     render(<SourcesScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText(/no sources|empty/i)).toBeInTheDocument();
+      expect(screen.getByText(/no money sources yet/i)).toBeInTheDocument();
     });
   });
 });

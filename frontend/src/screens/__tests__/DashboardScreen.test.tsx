@@ -37,7 +37,9 @@ describe('DashboardScreen', () => {
     (api.transactionApi.getAll as any).mockImplementation(() => new Promise(() => {}));
     
     render(<DashboardScreen />);
-    expect(screen.getByRole('status', { hidden: true })).toBeInTheDocument();
+    // Loading state shows a spinner SVG
+    const spinner = document.querySelector('.animate-spin');
+    expect(spinner).toBeInTheDocument();
   });
 
   it('displays dashboard header with username', async () => {
@@ -62,7 +64,8 @@ describe('DashboardScreen', () => {
     
     await waitFor(() => {
       expect(screen.getByText('Balance Overview')).toBeInTheDocument();
-      expect(screen.getByText('$0.00')).toBeInTheDocument();
+      const zeroElements = screen.getAllByText('$0.00');
+      expect(zeroElements.length).toBeGreaterThan(0);
     });
   });
 
@@ -137,7 +140,8 @@ describe('DashboardScreen', () => {
       expect(screen.getByText('Money Sources')).toBeInTheDocument();
       expect(screen.getByText('Total Sources: 1')).toBeInTheDocument();
       expect(screen.getByText(mockSource.name)).toBeInTheDocument();
-      expect(screen.getByText('$100.00')).toBeInTheDocument();
+      const amountElements = screen.getAllByText('$100.00');
+      expect(amountElements.length).toBeGreaterThan(0);
     });
   });
 

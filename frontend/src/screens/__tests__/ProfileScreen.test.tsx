@@ -47,8 +47,8 @@ describe('ProfileScreen', () => {
     render(<ProfileScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText(mockUser.username)).toBeInTheDocument();
-      expect(screen.getByText(mockUser.email)).toBeInTheDocument();
+      expect(screen.getByDisplayValue(mockUser.username)).toBeInTheDocument();
+      expect(screen.getByDisplayValue(mockUser.email)).toBeInTheDocument();
     });
   });
 
@@ -59,15 +59,10 @@ describe('ProfileScreen', () => {
     
     await waitFor(() => {
       expect(screen.getByText('Profile')).toBeInTheDocument();
+      // Profile screen is always in edit mode, so inputs should be visible
+      expect(screen.getByLabelText('Username')).toBeInTheDocument();
+      expect(screen.getByLabelText('Email')).toBeInTheDocument();
     });
-    
-    const editButton = screen.getByText(/edit/i);
-    if (editButton) {
-      await user.click(editButton);
-      await waitFor(() => {
-        expect(screen.getByLabelText(/username|email/i)).toBeInTheDocument();
-      });
-    }
   });
 
   it('updates profile', async () => {
@@ -84,6 +79,8 @@ describe('ProfileScreen', () => {
 
   it('logs out user', async () => {
     const user = userEvent.setup();
+    // Mock window.confirm to return true
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     
     render(<ProfileScreen />);
     
@@ -94,8 +91,11 @@ describe('ProfileScreen', () => {
     const logoutButton = screen.getByText(/logout|sign out/i);
     if (logoutButton) {
       await user.click(logoutButton);
+      expect(confirmSpy).toHaveBeenCalled();
       expect(mockLogout).toHaveBeenCalled();
     }
+    
+    confirmSpy.mockRestore();
   });
 
   it('handles update errors', async () => {

@@ -15,6 +15,10 @@ vi.mock('../../context/AuthContext', async (importOriginal) => {
 
 vi.mock('../../services/api', () => ({
   setAuthToken: vi.fn(),
+  userApi: {
+    getProfile: vi.fn(),
+    updateProfile: vi.fn(),
+  },
 }));
 
 describe('AuthFlow Integration', () => {
@@ -80,22 +84,21 @@ describe('AuthFlow Integration', () => {
 
   it('completes logout flow', async () => {
     const user = userEvent.setup();
+    const mockUserData = { id: 1, username: 'testuser', email: 'test@example.com', createdAt: new Date().toISOString() };
     
+    (api.userApi.getProfile as any).mockResolvedValue(mockUserData);
+    
+    let currentUser = mockUserData;
     (useAuth as any).mockReturnValue({
-      user: { id: 1, username: 'testuser' },
+      get user() { return currentUser; },
       login: mockLogin,
       logout: mockLogout,
       isLoading: false,
       error: null,
     });
 
-    render(<AppNavigator />, { skipRouter: true });
-
-    await waitFor(() => {
-      expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    });
-
     mockLogout.mockImplementation(() => {
+      currentUser = null;
       (useAuth as any).mockReturnValue({
         user: null,
         login: mockLogin,
@@ -105,11 +108,30 @@ describe('AuthFlow Integration', () => {
       });
     });
 
-    const logoutButton = screen.getByText(/logout|sign out/i);
-    if (logoutButton) {
-      await user.click(logoutButton);
-      expect(mockLogout).toHaveBeenCalled();
-    }
+    const { rerender } = render(<AppNavigator />, { skipRouter: true });
+
+    await waitFor(() => {
+      expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    });
+
+    // Navigate to Profile screen where logout button is located
+    const profileLink = screen.getByText('Profile');
+    await user.click(profileLink);
+
+    // Wait for Profile screen to load
+    await waitFor(() => {
+      // Check for Profile header or Account Actions
+      const profileHeader = screen.queryByText('Profile');
+      const accountActions = screen.queryByText('Account Actions');
+      expect(profileHeader || accountActions).toBeInTheDocument();
+    }, { timeout: 5000 });
+
+    // Try to find logout button - it might take time for the screen to fully render
+    const logoutButton = await screen.findByText('Logout', {}, { timeout: 5000 });
+    await user.click(logoutButton);
+    
+    // Verify logout was called
+    expect(mockLogout).toHaveBeenCalled();
   });
 
   it('protects routes when not authenticated', () => {

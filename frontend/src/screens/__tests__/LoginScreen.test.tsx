@@ -174,7 +174,11 @@ describe('LoginScreen', () => {
     });
     
     render(<LoginScreen />);
-    const loginButton = screen.getByText('Login').closest('button');
+    // When loading, the button shows a spinner instead of text
+    // Find all buttons and check which one is disabled (the login button)
+    const buttons = screen.getAllByRole('button');
+    const loginButton = buttons.find(btn => btn.disabled && btn.querySelector('.animate-spin'));
+    expect(loginButton).toBeDefined();
     expect(loginButton).toBeDisabled();
   });
 

@@ -53,7 +53,7 @@ describe('ReportsScreen', () => {
     render(<ReportsScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText(/monthly|spending/i)).toBeInTheDocument();
+      expect(screen.getByText('Monthly spending analysis')).toBeInTheDocument();
     });
   });
 
@@ -70,7 +70,7 @@ describe('ReportsScreen', () => {
     render(<ReportsScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText(/source|spending/i)).toBeInTheDocument();
+      expect(screen.getByText(/spending by source/i)).toBeInTheDocument();
     });
   });
 

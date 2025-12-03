@@ -19,7 +19,17 @@ afterAll(() => server.close());
 // Mock window.alert
 globalThis.alert = vi.fn();
 
-// Mock window.location.reload
+// Mock window.confirm
+globalThis.confirm = vi.fn(() => true);
+
+// Mock window.location for react-router
 delete (window as any).location;
-(window as any).location = { reload: vi.fn() };
+(window as any).location = {
+  reload: vi.fn(),
+  origin: 'http://localhost:3000',
+  href: 'http://localhost:3000',
+  pathname: '/',
+  search: '',
+  hash: '',
+};
 

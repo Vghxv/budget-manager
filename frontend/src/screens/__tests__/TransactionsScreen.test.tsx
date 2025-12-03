@@ -75,11 +75,15 @@ describe('TransactionsScreen', () => {
       expect(screen.getByText('Transactions')).toBeInTheDocument();
     });
     
-    const addButton = screen.getByText(/add|create|new/i);
+    // Find the button (not the h2 in modal)
+    const addButtons = screen.getAllByText('Add Transaction');
+    const addButton = addButtons.find(btn => btn.tagName === 'BUTTON' || btn.closest('button'));
     if (addButton) {
-      await user.click(addButton);
+      await user.click(addButton as HTMLElement);
       await waitFor(() => {
-        expect(screen.getByText(/create|new transaction/i)).toBeInTheDocument();
+        // Check for modal content - the h2 title should be visible
+        const modalTitle = screen.getAllByText('Add Transaction').find(el => el.tagName === 'H2');
+        expect(modalTitle).toBeInTheDocument();
       });
     }
   });
@@ -93,8 +97,10 @@ describe('TransactionsScreen', () => {
     render(<TransactionsScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText(expense.title)).toBeInTheDocument();
-      expect(screen.getByText(income.title)).toBeInTheDocument();
+      const expenseElements = screen.getAllByText(expense.title);
+      const incomeElements = screen.getAllByText(income.title);
+      expect(expenseElements.length).toBeGreaterThan(0);
+      expect(incomeElements.length).toBeGreaterThan(0);
     });
   });
 

@@ -166,14 +166,18 @@ describe('ColorPicker', () => {
     
     // Find the selected color button - wait for modal to render
     await waitFor(() => {
+      expect(screen.getByText('Select Color')).toBeInTheDocument();
       const colorButtons = screen.getAllByRole('button');
-      const selectedButton = colorButtons.find(btn => 
-        btn.getAttribute('style')?.includes('#3b82f6') && 
-        btn.classList.contains('border-blue-600')
-      );
+      // The selected color button should have border-blue-600 class
+      const selectedButton = colorButtons.find(btn => {
+        const className = btn.className || '';
+        const style = btn.getAttribute('style') || '';
+        // Check if it has the blue border (selected) and the correct color
+        return className.includes('border-blue-600') && 
+               (style.includes('#3b82f6') || style.includes('rgb(59, 130, 246)'));
+      });
       expect(selectedButton).toBeDefined();
-      expect(selectedButton).toBeInTheDocument();
-    });
+    }, { timeout: 3000 });
   });
 });
 
