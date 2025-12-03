@@ -6,9 +6,13 @@ import { useAuth } from '../../context/AuthContext';
 import * as api from '../../services/api';
 import { mockUser, mockTag } from '../../test/mocks';
 
-vi.mock('../../context/AuthContext', () => ({
-  useAuth: vi.fn(),
-}));
+vi.mock('../../context/AuthContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../context/AuthContext')>();
+  return {
+    ...actual,
+    useAuth: vi.fn(),
+  };
+});
 
 vi.mock('../../services/api', () => ({
   tagApi: {
@@ -31,7 +35,7 @@ vi.mock('../../utils/defaultTags', () => ({
   createDefaultTagsForUser: vi.fn(),
 }));
 
-global.alert = vi.fn();
+globalThis.alert = vi.fn();
 
 describe('TagManagementFlow Integration', () => {
   beforeEach(() => {

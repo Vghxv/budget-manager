@@ -17,7 +17,7 @@ afterEach(() => {
 afterAll(() => server.close());
 
 // Mock window.alert
-global.alert = vi.fn();
+globalThis.alert = vi.fn();
 
 // Mock window.location.reload
 delete (window as any).location;

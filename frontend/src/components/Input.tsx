@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface InputProps {
   label: string;
@@ -19,6 +19,8 @@ export const Input: React.FC<InputProps> = ({
   keyboardType = 'default',
   error,
 }) => {
+  const inputId = useId();
+  
   const getInputType = () => {
     if (secureTextEntry) return 'password';
     if (keyboardType === 'email-address') return 'email';
@@ -28,8 +30,9 @@ export const Input: React.FC<InputProps> = ({
 
   return (
     <div className="mb-4">
-      <label className="block text-sm font-semibold mb-2 text-gray-700">{label}</label>
+      <label htmlFor={inputId} className="block text-sm font-semibold mb-2 text-gray-700">{label}</label>
       <input
+        id={inputId}
         type={getInputType()}
         value={value}
         onChange={(e) => onChangeText(e.target.value)}

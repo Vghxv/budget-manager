@@ -6,9 +6,13 @@ import { useAuth } from '../../context/AuthContext';
 import * as api from '../../services/api';
 
 // Mock the auth context
-vi.mock('../../context/AuthContext', () => ({
-  useAuth: vi.fn(),
-}));
+vi.mock('../../context/AuthContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../context/AuthContext')>();
+  return {
+    ...actual,
+    useAuth: vi.fn(),
+  };
+});
 
 // Mock the API
 vi.mock('../../services/api', () => ({
@@ -16,7 +20,7 @@ vi.mock('../../services/api', () => ({
 }));
 
 // Mock window.alert
-global.alert = vi.fn();
+globalThis.alert = vi.fn();
 
 describe('LoginScreen', () => {
   const mockLogin = vi.fn();

@@ -10,17 +10,23 @@ interface AllTheProvidersProps {
     user: User | null;
     token: string | null;
   };
+  skipRouter?: boolean;
 }
 
 const AllTheProviders: React.FC<AllTheProvidersProps> = ({ 
   children, 
-  initialAuthState 
+  initialAuthState,
+  skipRouter = false
 }) => {
+  const content = <AuthProvider>{children}</AuthProvider>;
+  
+  if (skipRouter) {
+    return content;
+  }
+  
   return (
     <BrowserRouter>
-      <AuthProvider>
-        {children}
-      </AuthProvider>
+      {content}
     </BrowserRouter>
   );
 };
@@ -30,6 +36,7 @@ interface CustomRenderOptions extends Omit<RenderOptions, 'wrapper'> {
     user: User | null;
     token: string | null;
   };
+  skipRouter?: boolean;
 }
 
 const customRender = (
@@ -41,6 +48,7 @@ const customRender = (
       <AllTheProviders 
         {...props} 
         initialAuthState={options?.initialAuthState}
+        skipRouter={options?.skipRouter}
       />
     ),
     ...options,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '../../test/utils';
+import { render, screen, waitFor } from '../../test/utils';
 import userEvent from '@testing-library/user-event';
 import { ColorPicker } from '../ColorPicker';
 
@@ -164,13 +164,16 @@ describe('ColorPicker', () => {
     const openButton = screen.getByRole('button');
     await user.click(openButton);
     
-    // Find the selected color button
-    const selectedButton = screen.getAllByRole('button').find(btn => 
-      btn.getAttribute('style')?.includes('#3b82f6') && 
-      btn.classList.contains('border-blue-600')
-    );
-    
-    expect(selectedButton).toBeInTheDocument();
+    // Find the selected color button - wait for modal to render
+    await waitFor(() => {
+      const colorButtons = screen.getAllByRole('button');
+      const selectedButton = colorButtons.find(btn => 
+        btn.getAttribute('style')?.includes('#3b82f6') && 
+        btn.classList.contains('border-blue-600')
+      );
+      expect(selectedButton).toBeDefined();
+      expect(selectedButton).toBeInTheDocument();
+    });
   });
 });
 

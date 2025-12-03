@@ -23,7 +23,7 @@ describe('createDefaultTagsForUser', () => {
     ];
 
     (api.tagTemplateApi.getAll as any).mockResolvedValue(templates);
-    (api.tagApi.create as any).mockResolvedValue({ id: 1, userId: 1, ...templates[0] });
+    (api.tagApi.create as any).mockResolvedValue({ userId: 1, ...templates[0] });
 
     await createDefaultTagsForUser(1);
 
@@ -53,7 +53,7 @@ describe('createDefaultTagsForUser', () => {
     }));
 
     (api.tagTemplateApi.getAll as any).mockResolvedValue(templates);
-    (api.tagApi.create as any).mockResolvedValue({ id: 1, userId: 1, ...templates[0] });
+    (api.tagApi.create as any).mockResolvedValue({ userId: 1, ...templates[0] });
 
     await createDefaultTagsForUser(1);
 

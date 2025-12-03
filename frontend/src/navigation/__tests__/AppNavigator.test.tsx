@@ -5,10 +5,13 @@ import { AppNavigator } from '../AppNavigator';
 import { useAuth } from '../../context/AuthContext';
 import { mockUser } from '../../test/mocks';
 
-vi.mock('../../context/AuthContext', () => ({
-  useAuth: vi.fn(),
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
+vi.mock('../../context/AuthContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../context/AuthContext')>();
+  return {
+    ...actual,
+    useAuth: vi.fn(),
+  };
+});
 
 describe('AppNavigator', () => {
   beforeEach(() => {
@@ -20,7 +23,7 @@ describe('AppNavigator', () => {
       user: null,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
     expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
@@ -31,7 +34,7 @@ describe('AppNavigator', () => {
       user: mockUser,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
   });
@@ -41,7 +44,7 @@ describe('AppNavigator', () => {
       user: mockUser,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
     expect(screen.getByText('Transactions')).toBeInTheDocument();
@@ -56,7 +59,7 @@ describe('AppNavigator', () => {
       user: mockUser,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
   });
@@ -67,7 +70,7 @@ describe('AppNavigator', () => {
       user: mockUser,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     const transactionsLink = screen.getByText('Transactions');
     await user.click(transactionsLink);
@@ -82,7 +85,7 @@ describe('AppNavigator', () => {
       user: mockUser,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     const dashboardLink = screen.getByText('Dashboard').closest('a');
     expect(dashboardLink).toHaveClass('text-blue-600');

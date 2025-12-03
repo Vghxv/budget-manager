@@ -6,9 +6,13 @@ import { useAuth } from '../../context/AuthContext';
 import * as api from '../../services/api';
 import { mockUser, mockSource } from '../../test/mocks';
 
-vi.mock('../../context/AuthContext', () => ({
-  useAuth: vi.fn(),
-}));
+vi.mock('../../context/AuthContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../context/AuthContext')>();
+  return {
+    ...actual,
+    useAuth: vi.fn(),
+  };
+});
 
 vi.mock('../../services/api', () => ({
   sourceApi: {
@@ -19,7 +23,7 @@ vi.mock('../../services/api', () => ({
   },
 }));
 
-global.alert = vi.fn();
+globalThis.alert = vi.fn();
 
 describe('SourceManagementFlow Integration', () => {
   beforeEach(() => {

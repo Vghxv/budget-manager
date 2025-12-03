@@ -5,10 +5,13 @@ import { AppNavigator } from '../../navigation/AppNavigator';
 import { useAuth } from '../../context/AuthContext';
 import * as api from '../../services/api';
 
-vi.mock('../../context/AuthContext', () => ({
-  useAuth: vi.fn(),
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
+vi.mock('../../context/AuthContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../context/AuthContext')>();
+  return {
+    ...actual,
+    useAuth: vi.fn(),
+  };
+});
 
 vi.mock('../../services/api', () => ({
   setAuthToken: vi.fn(),
@@ -46,7 +49,7 @@ describe('AuthFlow Integration', () => {
       error: null,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     // After login, should see dashboard
     await waitFor(() => {
@@ -68,7 +71,7 @@ describe('AuthFlow Integration', () => {
       error: null,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     await waitFor(() => {
       expect(screen.getByText('Dashboard')).toBeInTheDocument();
@@ -86,7 +89,7 @@ describe('AuthFlow Integration', () => {
       error: null,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     await waitFor(() => {
       expect(screen.getByText('Dashboard')).toBeInTheDocument();
@@ -118,7 +121,7 @@ describe('AuthFlow Integration', () => {
       error: null,
     });
 
-    render(<AppNavigator />);
+    render(<AppNavigator />, { skipRouter: true });
 
     expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
     expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
