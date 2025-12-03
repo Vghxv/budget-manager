@@ -271,11 +271,14 @@ export const transactionApi = {
 
 // Source endpoints
 export const sourceApi = {
+  // Note: userId parameter is only used for mock data.
+  // Real backend gets user from JWT token via @CurrentUser annotation.
   getAll: async (userId: number) => {
     if (useMockData) {
       await mockDelay();
       return mockSources.filter(s => s.userId === userId).map(s => ({ ...s }));
     }
+    // Backend extracts userId from JWT token, so we don't pass it
     const response = await api.get<Source[]>('/sources');
     return response.data;
   },
@@ -293,14 +296,17 @@ export const sourceApi = {
     return response.data;
   },
   
-  create: async (source: Omit<Source, 'id' | 'userId' | 'createdAt'>) => {
+  // Note: userId parameter is only used for mock data.
+  // Real backend gets user from JWT token via @CurrentUser annotation.
+  create: async (userId: number, source: Omit<Source, 'id' | 'userId' | 'createdAt'>) => {
     if (useMockData) {
       await mockDelay();
       const newId = Math.max(...mockSources.map(s => s.id), 0) + 1;
-      const newSource = { ...source, id: newId } as Source;
+      const newSource = { ...source, id: newId, userId, createdAt: new Date().toISOString() } as Source;
       mockSources.push(newSource);
       return newSource;
     }
+    // Backend extracts userId from JWT token, so we don't pass it
     const response = await api.post<Source>('/sources', source);
     return response.data;
   },
@@ -403,6 +409,8 @@ export interface SpendingTrend {
 }
 
 export const reportsApi = {
+  // Note: userId parameter is only used for mock data.
+  // Real backend gets user from JWT token via @CurrentUser annotation.
   getMonthlySpending: async (userId: number, month: string) => {
     if (useMockData) {
       await mockDelay();
@@ -456,6 +464,7 @@ export const reportsApi = {
       
       return Object.values(report).sort((a, b) => b.totalAmount - a.totalAmount);
     }
+    // Backend extracts userId from JWT token, so we don't pass it
     const response = await api.get<MonthlySpendingReport[]>(
       `/reports/monthly-spending`,
       { params: { month } }
@@ -463,6 +472,8 @@ export const reportsApi = {
     return response.data;
   },
   
+  // Note: userId parameter is only used for mock data.
+  // Real backend gets user from JWT token via @CurrentUser annotation.
   getSpendingBySource: async (userId: number, month: string) => {
     if (useMockData) {
       await mockDelay();
@@ -501,6 +512,7 @@ export const reportsApi = {
       
       return Object.values(spending).sort((a, b) => b.totalAmount - a.totalAmount);
     }
+    // Backend extracts userId from JWT token, so we don't pass it
     const response = await api.get<SpendingBySource[]>(
       `/reports/spending-by-source`,
       { params: { month } }

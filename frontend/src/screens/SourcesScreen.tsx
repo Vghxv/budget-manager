@@ -101,7 +101,7 @@ export const SourcesScreen: React.FC = () => {
 
     try {
       setSubmitting(true);
-      const newSource = await sourceApi.create({
+      const newSource = await sourceApi.create(user.id, {
         name: formData.name.trim(),
         icon: formData.icon.trim(),
         color: formData.color.trim(),
