@@ -41,7 +41,7 @@ class ReportControllerTest {
     @BeforeEach
     void setUp() {
         // Set up authentication with UserPrincipal for @CurrentUser annotation
-        UserPrincipal userPrincipal = new UserPrincipal(1L, "testuser");
+        UserPrincipal userPrincipal = new UserPrincipal(1L, "testuser", 2);
         UsernamePasswordAuthenticationToken authentication = 
             new UsernamePasswordAuthenticationToken(userPrincipal, null, null);
         SecurityContextHolder.getContext().setAuthentication(authentication);

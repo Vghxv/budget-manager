@@ -8,5 +8,6 @@ import lombok.Data;
 public class UserPrincipal {
     private Long userId;
     private String username;
+    private Integer role;
 }
 

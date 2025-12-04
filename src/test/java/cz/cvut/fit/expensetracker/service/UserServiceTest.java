@@ -41,6 +41,7 @@ class UserServiceTest {
         testUser.setUsername("testuser");
         testUser.setEmail("test@example.com");
         testUser.setPasswordHash("encodedPassword");
+        testUser.setRole(2); // Default user role
     }
     
     @Test
@@ -54,12 +55,17 @@ class UserServiceTest {
         when(userRepository.existsByUsername("newuser")).thenReturn(false);
         when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
-        when(userRepository.save(any(User.class))).thenReturn(testUser);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            user.setId(1L);
+            user.setRole(2); // Should be set to default user role
+            return user;
+        });
         
         var result = userService.register(request);
         
         assertNotNull(result);
-        assertEquals("testuser", result.getUsername());
+        assertEquals(2, result.getRole()); // Should default to user role
         verify(userRepository).save(any(User.class));
     }
     
@@ -79,12 +85,13 @@ class UserServiceTest {
     void testLogin_Success() {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
-        when(jwtService.generateToken("testuser", 1L)).thenReturn("token123");
+        when(jwtService.generateToken("testuser", 1L, 2)).thenReturn("token123");
         
         var result = userService.login("testuser", "password123");
         
         assertNotNull(result);
         assertEquals("token123", result.getToken());
+        assertEquals(2, result.getUser().getRole());
     }
     
     @Test

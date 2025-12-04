@@ -64,6 +64,7 @@ export const userApi = {
         username: userData.username,
         email: userData.email,
         password: userData.password,
+        role: 2, // Default role is regular user
         createdAt: new Date().toISOString(),
       };
       mockUsers[userData.username] = newUser;
@@ -575,6 +576,94 @@ export const reportsApi = {
       { params: { months } }
     );
     return response.data;
+  },
+};
+
+// Admin endpoints
+export const adminApi = {
+  // Users
+  getAllUsers: async () => {
+    const response = await api.get<User[]>('/admin/users');
+    return response.data;
+  },
+  
+  getUserById: async (id: number) => {
+    const response = await api.get<User>(`/admin/users/${id}`);
+    return response.data;
+  },
+  
+  updateUser: async (id: number, userData: Partial<User>) => {
+    const response = await api.put<User>(`/admin/users/${id}`, userData);
+    return response.data;
+  },
+  
+  updateUserRole: async (id: number, role: number) => {
+    const response = await api.put<User>(`/admin/users/${id}/role`, role);
+    return response.data;
+  },
+  
+  deleteUser: async (id: number) => {
+    await api.delete(`/admin/users/${id}`);
+  },
+  
+  // Tags
+  getAllTags: async () => {
+    const response = await api.get<Tag[]>('/admin/tags');
+    return response.data;
+  },
+  
+  getTagById: async (id: number) => {
+    const response = await api.get<Tag>(`/admin/tags/${id}`);
+    return response.data;
+  },
+  
+  updateTag: async (id: number, tagData: Partial<Tag>) => {
+    const response = await api.put<Tag>(`/admin/tags/${id}`, tagData);
+    return response.data;
+  },
+  
+  deleteTag: async (id: number) => {
+    await api.delete(`/admin/tags/${id}`);
+  },
+  
+  // Sources
+  getAllSources: async () => {
+    const response = await api.get<Source[]>('/admin/sources');
+    return response.data;
+  },
+  
+  getSourceById: async (id: number) => {
+    const response = await api.get<Source>(`/admin/sources/${id}`);
+    return response.data;
+  },
+  
+  updateSource: async (id: number, sourceData: Partial<Source>) => {
+    const response = await api.put<Source>(`/admin/sources/${id}`, sourceData);
+    return response.data;
+  },
+  
+  deleteSource: async (id: number) => {
+    await api.delete(`/admin/sources/${id}`);
+  },
+  
+  // Transactions
+  getAllTransactions: async () => {
+    const response = await api.get<Transaction[]>('/admin/transactions');
+    return response.data;
+  },
+  
+  getTransactionById: async (id: number) => {
+    const response = await api.get<Transaction>(`/admin/transactions/${id}`);
+    return response.data;
+  },
+  
+  updateTransaction: async (id: number, transactionData: Partial<Transaction>) => {
+    const response = await api.put<Transaction>(`/admin/transactions/${id}`, transactionData);
+    return response.data;
+  },
+  
+  deleteTransaction: async (id: number) => {
+    await api.delete(`/admin/transactions/${id}`);
   },
 };
 

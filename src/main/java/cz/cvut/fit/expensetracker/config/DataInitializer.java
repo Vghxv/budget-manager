@@ -45,6 +45,7 @@ public class DataInitializer implements CommandLineRunner {
             demoUser.setUsername(demoUsername);
             demoUser.setEmail("developer@expensetracker.local");
             demoUser.setPasswordHash(passwordEncoder.encode("developer123"));
+            demoUser.setRole(1); // Set role to developer (1)
             
             demoUser = userRepository.save(demoUser);
             log.info("Demo user '{}' created successfully", demoUsername);
@@ -52,6 +53,13 @@ public class DataInitializer implements CommandLineRunner {
         } else {
             User existingUser = userRepository.findByUsername(demoUsername).orElse(null);
             log.info("Demo user '{}' already exists", demoUsername);
+            
+            // Update existing developer account to have role=1 if it doesn't have it
+            if (existingUser != null && existingUser.getRole() == null) {
+                existingUser.setRole(1);
+                userRepository.save(existingUser);
+                log.info("Updated developer account role to 1");
+            }
             
             // Check if demo data already exists
             if (existingUser != null && tagRepository.findByUserId(existingUser.getId()).isEmpty()) {

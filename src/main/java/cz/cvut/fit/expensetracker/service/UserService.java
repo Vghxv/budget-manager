@@ -34,6 +34,7 @@ public class UserService {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setRole(2); // Default role is user (2)
         
         user = userRepository.save(user);
         return toResponse(user);
@@ -48,7 +49,7 @@ public class UserService {
             throw new IllegalArgumentException("Invalid credentials");
         }
 
-        String token = jwtService.generateToken(user.getUsername(), user.getId());
+        String token = jwtService.generateToken(user.getUsername(), user.getId(), user.getRole());
         return new LoginResponse(toResponse(user), token);
     }
 
@@ -96,7 +97,8 @@ public class UserService {
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                user.getRole()
         );
     }
 }

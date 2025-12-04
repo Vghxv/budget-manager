@@ -3,6 +3,7 @@ export interface User {
   username: string;
   email: string;
   createdAt: string;
+  role: number; // 0 = Administrator, 1 = developer, 2 = user
 }
 
 export interface Tag {

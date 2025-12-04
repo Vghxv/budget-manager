@@ -45,7 +45,7 @@ class UserControllerTest {
         request.setEmail("new@example.com");
         request.setPassword("password123");
         
-        UserResponse response = new UserResponse(1L, "newuser", "new@example.com", LocalDateTime.now());
+        UserResponse response = new UserResponse(1L, "newuser", "new@example.com", LocalDateTime.now(), 2);
         when(userService.register(any(RegisterRequest.class))).thenReturn(response);
         
         mockMvc.perform(post("/api/users")
@@ -78,7 +78,7 @@ class UserControllerTest {
     
     @Test
     void testGetUser_Success() throws Exception {
-        UserResponse response = new UserResponse(1L, "testuser", "test@example.com", LocalDateTime.now());
+        UserResponse response = new UserResponse(1L, "testuser", "test@example.com", LocalDateTime.now(), 2);
         when(userService.getProfile(1L)).thenReturn(response);
         
         mockMvc.perform(get("/api/users/1"))
@@ -105,7 +105,7 @@ class UserControllerTest {
         request.setUsername("updateduser");
         request.setEmail("updated@example.com");
         
-        UserResponse response = new UserResponse(1L, "updateduser", "updated@example.com", LocalDateTime.now());
+        UserResponse response = new UserResponse(1L, "updateduser", "updated@example.com", LocalDateTime.now(), 2);
         when(userService.updateProfile(eq(1L), any(UpdateUserRequest.class))).thenReturn(response);
         
         mockMvc.perform(put("/api/users/1")

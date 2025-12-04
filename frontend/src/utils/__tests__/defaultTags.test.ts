@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createDefaultTagsForUser } from '../defaultTags';
 import * as api from '../../services/api';
 
@@ -12,8 +12,19 @@ vi.mock('../../services/api', () => ({
 }));
 
 describe('createDefaultTagsForUser', () => {
+  const originalWarn = console.warn;
+  const originalError = console.error;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    // Suppress console warnings and errors during tests
+    console.warn = vi.fn();
+    console.error = vi.fn();
+  });
+
+  afterEach(() => {
+    console.warn = originalWarn;
+    console.error = originalError;
   });
 
   it('creates default tags from templates', async () => {

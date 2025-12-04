@@ -405,10 +405,9 @@ export const TagsScreen: React.FC = () => {
           expenseTags.map((tag) => (
             <Card key={tag.id}>
               <div className="flex items-center">
-                <button
-                  type="button"
+                <div
                   onClick={() => openEditModal(tag)}
-                  className="flex items-center flex-1 mr-4 hover:opacity-70 transition-opacity"
+                  className="flex items-center flex-1 mr-4 hover:opacity-70 transition-opacity cursor-pointer"
                 >
                   <div className="flex items-center flex-1">
                     <div
@@ -439,7 +438,7 @@ export const TagsScreen: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                </button>
+                </div>
                 <div className="flex-shrink-0">
                   <Button
                     title="Delete"
@@ -461,10 +460,9 @@ export const TagsScreen: React.FC = () => {
           incomeTags.map((tag) => (
             <Card key={tag.id}>
               <div className="flex items-center">
-                <button
-                  type="button"
+                <div
                   onClick={() => openEditModal(tag)}
-                  className="flex items-center flex-1 mr-4 hover:opacity-70 transition-opacity"
+                  className="flex items-center flex-1 mr-4 hover:opacity-70 transition-opacity cursor-pointer"
                 >
                   <div className="flex items-center flex-1">
                     <div
@@ -495,7 +493,7 @@ export const TagsScreen: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                </button>
+                </div>
                 <div className="flex-shrink-0">
                   <Button
                     title="Delete"

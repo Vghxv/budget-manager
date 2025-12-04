@@ -23,6 +23,7 @@ import {
   SourcesScreen,
   ReportsScreen,
   ProfileScreen,
+  AdminScreen,
 } from '../screens';
 
 const TabLink: React.FC<{ to: string; icon: React.ReactNode; activeIcon: React.ReactNode; label: string }> = ({
@@ -48,6 +49,9 @@ const TabLink: React.FC<{ to: string; icon: React.ReactNode; activeIcon: React.R
 };
 
 const MainTabs = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 0;
+
   return (
     <div className="flex flex-col h-screen">
       <div className="flex-1 overflow-auto">
@@ -58,6 +62,7 @@ const MainTabs = () => {
           <Route path="/sources" element={<SourcesScreen />} />
           <Route path="/reports" element={<ReportsScreen />} />
           <Route path="/profile" element={<ProfileScreen />} />
+          {isAdmin && <Route path="/admin" element={<AdminScreen />} />}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </div>
@@ -99,6 +104,17 @@ const MainTabs = () => {
             activeIcon={<IoPerson />}
             label="Profile"
           />
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className={`flex flex-col items-center justify-center px-4 py-2 text-sm font-medium transition-colors ${
+                window.location.pathname === '/admin' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <span className="text-2xl">⚙️</span>
+              <span className="mt-1">Admin</span>
+            </Link>
+          )}
         </div>
       </nav>
     </div>

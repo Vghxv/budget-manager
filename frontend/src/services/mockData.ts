@@ -14,6 +14,7 @@ export const mockUsers: Record<string, User & { password: string; email: string 
     username: 'developer',
     email: 'developer@expensetracker.local',
     password: 'developer123',
+    role: 1, // Developer role
     createdAt: new Date(2025, 0, 1).toISOString(),
   },
 };

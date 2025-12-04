@@ -3,18 +3,19 @@ import type { User, Tag, TagTemplate, Transaction, Source } from '../types';
 
 const API_BASE_URL = 'http://localhost:8080/api';
 
-// In-memory data stores for testing
-let users: (User & { password: string })[] = [
+// Initial state for resetting between tests
+const initialUsers: (User & { password: string })[] = [
   {
     id: 1,
     username: 'developer',
     email: 'developer@expensetracker.local',
     password: 'developer123',
+    role: 1, // Developer role
     createdAt: new Date(2025, 0, 1).toISOString(),
   },
 ];
 
-let tags: Tag[] = [
+const initialTags: Tag[] = [
   {
     id: 1,
     userId: 1,
@@ -35,7 +36,7 @@ let tags: Tag[] = [
   },
 ];
 
-let transactions: Transaction[] = [
+const initialTransactions: Transaction[] = [
   {
     id: 1,
     userId: 1,
@@ -49,7 +50,7 @@ let transactions: Transaction[] = [
   },
 ];
 
-let sources: Source[] = [
+const initialSources: Source[] = [
   {
     id: 1,
     userId: 1,
@@ -60,8 +61,24 @@ let sources: Source[] = [
   },
 ];
 
-let favoriteTags: Record<number, number[]> = {
+const initialFavoriteTags: Record<number, number[]> = {
   1: [1, 2],
+};
+
+// In-memory data stores for testing
+let users: (User & { password: string })[] = [...initialUsers];
+let tags: Tag[] = [...initialTags];
+let transactions: Transaction[] = [...initialTransactions];
+let sources: Source[] = [...initialSources];
+let favoriteTags: Record<number, number[]> = { ...initialFavoriteTags };
+
+// Export function to reset all data stores to initial state
+export const resetHandlers = () => {
+  users = initialUsers.map(u => ({ ...u }));
+  tags = initialTags.map(t => ({ ...t }));
+  transactions = initialTransactions.map(t => ({ ...t }));
+  sources = initialSources.map(s => ({ ...s }));
+  favoriteTags = { ...initialFavoriteTags };
 };
 
 const tagTemplates: TagTemplate[] = [
@@ -139,6 +156,7 @@ export const handlers = [
       username: body.username,
       email: body.email,
       password: body.password,
+      role: 2, // Default role is regular user
       createdAt: new Date().toISOString(),
     };
     

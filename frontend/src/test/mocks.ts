@@ -4,6 +4,7 @@ export const mockUser: User = {
   id: 1,
   username: 'testuser',
   email: 'test@example.com',
+  role: 2, // Regular user role
   createdAt: new Date(2025, 0, 1).toISOString(),
 };
 

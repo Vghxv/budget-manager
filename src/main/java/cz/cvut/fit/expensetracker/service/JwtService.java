@@ -25,9 +25,10 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String username, Long userId) {
+    public String generateToken(String username, Long userId, Integer role) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
+        claims.put("role", role);
         return createToken(claims, username);
     }
 
@@ -47,6 +48,10 @@ public class JwtService {
 
     public Long extractUserId(String token) {
         return extractClaim(token, claims -> claims.get("userId", Long.class));
+    }
+
+    public Integer extractRole(String token) {
+        return extractClaim(token, claims -> claims.get("role", Integer.class));
     }
 
     public Date extractExpiration(String token) {

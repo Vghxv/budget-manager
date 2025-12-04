@@ -612,10 +612,9 @@ export const TransactionsScreen: React.FC = () => {
             return (
               <Card key={transaction.id}>
                 <div className="flex items-start">
-                  <button
-                    type="button"
+                  <div
                     onClick={() => openEditModal(transaction)}
-                    className="flex-1 mr-4 text-left hover:opacity-70 transition-opacity"
+                    className="flex-1 mr-4 text-left hover:opacity-70 transition-opacity cursor-pointer"
                   >
                     <h3 className="text-lg font-semibold text-gray-800 mb-1">
                       {transaction.title}
@@ -660,7 +659,7 @@ export const TransactionsScreen: React.FC = () => {
                         <span className="text-xs text-green-800 font-medium">{source.name}</span>
                       </button>
                     )}
-                  </button>
+                  </div>
                   <div className="flex flex-col items-end">
                     <p
                       className={`text-lg font-bold ${

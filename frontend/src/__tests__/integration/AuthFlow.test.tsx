@@ -86,7 +86,7 @@ describe('AuthFlow Integration', () => {
 
   it('completes logout flow', async () => {
     const user = userEvent.setup();
-    const mockUserData: User = { id: 1, username: 'testuser', email: 'test@example.com', createdAt: new Date().toISOString() };
+    const mockUserData: User = { id: 1, username: 'testuser', email: 'test@example.com', role: 2, createdAt: new Date().toISOString() };
     
     (api.userApi.getProfile as any).mockResolvedValue(mockUserData);
     
