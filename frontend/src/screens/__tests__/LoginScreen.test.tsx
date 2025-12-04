@@ -179,7 +179,7 @@ describe('LoginScreen', () => {
     const buttons = screen.getAllByRole('button');
     const loginButton = buttons.find(btn => {
       const buttonElement = btn as HTMLButtonElement;
-      return buttonElement.disabled && btn.querySelector('.animate-spin');
+      return buttonElement.disabled && buttonElement.querySelector('.animate-spin');
     });
     expect(loginButton).toBeDefined();
     expect(loginButton).toBeDisabled();

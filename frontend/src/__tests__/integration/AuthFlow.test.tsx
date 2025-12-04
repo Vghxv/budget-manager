@@ -5,6 +5,7 @@ import { AppNavigator } from '../../navigation/AppNavigator';
 import { ProfileScreen } from '../../screens/ProfileScreen';
 import { useAuth } from '../../context/AuthContext';
 import * as api from '../../services/api';
+import type { User } from '../../types';
 
 vi.mock('../../context/AuthContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../context/AuthContext')>();
@@ -85,11 +86,11 @@ describe('AuthFlow Integration', () => {
 
   it('completes logout flow', async () => {
     const user = userEvent.setup();
-    const mockUserData = { id: 1, username: 'testuser', email: 'test@example.com', createdAt: new Date().toISOString() };
+    const mockUserData: User = { id: 1, username: 'testuser', email: 'test@example.com', createdAt: new Date().toISOString() };
     
     (api.userApi.getProfile as any).mockResolvedValue(mockUserData);
     
-    let currentUser: typeof mockUserData | null = mockUserData;
+    let currentUser: User | null = mockUserData;
     (useAuth as any).mockReturnValue({
       get user() { return currentUser; },
       login: mockLogin,
