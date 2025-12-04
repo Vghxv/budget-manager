@@ -5,6 +5,7 @@ import cz.cvut.fit.expensetracker.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.lang.NonNull;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
@@ -24,7 +26,6 @@ public class DataInitializer implements CommandLineRunner {
     private final TagRepository tagRepository;
     private final SourceRepository sourceRepository;
     private final TransactionRepository transactionRepository;
-    private final TransactionTagRepository transactionTagRepository;
     private final UserFavoriteTagRepository userFavoriteTagRepository;
 
     @Override
@@ -61,19 +62,19 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 
-    private void initializeDemoData(User user) {
+    private void initializeDemoData(@NonNull User user) {
         log.info("Populating demo data for user '{}'", user.getUsername());
         
         // Create tags
-        List<Tag> tags = createTags(user);
+        List<Tag> tags = Objects.requireNonNull(createTags(user), "Tags list cannot be null");
         tagRepository.saveAll(tags);
         
         // Create sources
-        List<Source> sources = createSources(user);
+        List<Source> sources = Objects.requireNonNull(createSources(user), "Sources list cannot be null");
         sourceRepository.saveAll(sources);
         
         // Create transactions
-        List<Transaction> transactions = createTransactions(user, tags, sources);
+        List<Transaction> transactions = Objects.requireNonNull(createTransactions(user, tags, sources), "Transactions list cannot be null");
         transactionRepository.saveAll(transactions);
         
         // Create favorite tags

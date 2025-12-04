@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,7 +30,7 @@ public class TagController {
     })
     @GetMapping
     public ResponseEntity<List<TagResponse>> getTags(
-            @PathVariable Long userId,
+            @PathVariable @NonNull Long userId,
             @RequestParam(required = false) Tag.TagType type) {
         try {
             List<TagResponse> tags;
@@ -50,7 +51,7 @@ public class TagController {
         @ApiResponse(responseCode = "404", description = "Tag not found or doesn't belong to user")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<TagResponse> getTag(@PathVariable Long userId, @PathVariable Long id) {
+    public ResponseEntity<TagResponse> getTag(@PathVariable @NonNull Long userId, @PathVariable @NonNull Long id) {
         try {
             TagResponse tag = tagService.getTagById(userId, id);
             return ResponseEntity.ok(tag);
@@ -66,8 +67,8 @@ public class TagController {
     })
     @PostMapping
     public ResponseEntity<TagResponse> createTag(
-            @PathVariable Long userId,
-            @Valid @RequestBody TagRequest request) {
+            @PathVariable @NonNull Long userId,
+            @Valid @RequestBody @NonNull TagRequest request) {
         try {
             TagResponse tag = tagService.createTag(userId, request);
             return ResponseEntity.status(HttpStatus.CREATED).body(tag);
@@ -83,9 +84,9 @@ public class TagController {
     })
     @PutMapping("/{id}")
     public ResponseEntity<TagResponse> updateTag(
-            @PathVariable Long userId,
-            @PathVariable Long id,
-            @Valid @RequestBody TagRequest request) {
+            @PathVariable @NonNull Long userId,
+            @PathVariable @NonNull Long id,
+            @Valid @RequestBody @NonNull TagRequest request) {
         try {
             TagResponse tag = tagService.updateTag(userId, id, request);
             return ResponseEntity.ok(tag);
@@ -100,7 +101,7 @@ public class TagController {
         @ApiResponse(responseCode = "404", description = "Tag not found")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTag(@PathVariable Long userId, @PathVariable Long id) {
+    public ResponseEntity<Void> deleteTag(@PathVariable @NonNull Long userId, @PathVariable @NonNull Long id) {
         try {
             tagService.deleteTag(userId, id);
             return ResponseEntity.noContent().build();

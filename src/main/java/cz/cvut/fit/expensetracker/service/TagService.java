@@ -7,10 +7,12 @@ import cz.cvut.fit.expensetracker.entity.User;
 import cz.cvut.fit.expensetracker.repository.TagRepository;
 import cz.cvut.fit.expensetracker.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,25 +22,25 @@ public class TagService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<TagResponse> getAllTags(Long userId) {
+    public List<TagResponse> getAllTags(@NonNull Long userId) {
         return tagRepository.findByUserId(userId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<TagResponse> getTagsByType(Long userId, Tag.TagType type) {
+    public List<TagResponse> getTagsByType(@NonNull Long userId, @NonNull Tag.TagType type) {
         return tagRepository.findByUserIdAndType(userId, type).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public TagResponse getTagById(Long userId, Long tagId) {
+    public TagResponse getTagById(@NonNull Long userId, @NonNull Long tagId) {
         Tag tag = tagRepository.findById(tagId)
                 .orElseThrow(() -> new IllegalArgumentException("Tag not found"));
         
-        if (!tag.getUser().getId().equals(userId)) {
+        if (!Objects.equals(tag.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Tag not found");
         }
         
@@ -46,7 +48,7 @@ public class TagService {
     }
 
     @Transactional
-    public TagResponse createTag(Long userId, TagRequest request) {
+    public TagResponse createTag(@NonNull Long userId, @NonNull TagRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -62,11 +64,11 @@ public class TagService {
     }
 
     @Transactional
-    public TagResponse updateTag(Long userId, Long tagId, TagRequest request) {
+    public TagResponse updateTag(@NonNull Long userId, @NonNull Long tagId, @NonNull TagRequest request) {
         Tag tag = tagRepository.findById(tagId)
                 .orElseThrow(() -> new IllegalArgumentException("Tag not found"));
 
-        if (!tag.getUser().getId().equals(userId)) {
+        if (!Objects.equals(tag.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Tag not found");
         }
 
@@ -80,14 +82,14 @@ public class TagService {
     }
 
     @Transactional
-    public void deleteTag(Long userId, Long tagId) {
+    public void deleteTag(@NonNull Long userId, @NonNull Long tagId) {
         if (!tagRepository.existsByIdAndUserId(tagId, userId)) {
             throw new IllegalArgumentException("Tag not found");
         }
         tagRepository.deleteById(tagId);
     }
 
-    private TagResponse toResponse(Tag tag) {
+    private TagResponse toResponse(@NonNull Tag tag) {
         return new TagResponse(
                 tag.getId(),
                 tag.getUser().getId(),

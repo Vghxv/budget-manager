@@ -44,6 +44,7 @@ class UserServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testRegister_Success() {
         RegisterRequest request = new RegisterRequest();
         request.setUsername("newuser");
@@ -104,6 +105,7 @@ class UserServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateProfile_Success() {
         UpdateUserRequest request = new UpdateUserRequest();
         request.setUsername("updateduser");

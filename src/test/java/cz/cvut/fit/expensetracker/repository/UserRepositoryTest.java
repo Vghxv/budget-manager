@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,7 +27,7 @@ class UserRepositoryTest {
         User saved = userRepository.save(user);
         
         assertNotNull(saved.getId());
-        Optional<User> found = userRepository.findById(saved.getId());
+        Optional<User> found = userRepository.findById(Objects.requireNonNull(saved.getId()));
         assertTrue(found.isPresent());
         assertEquals("testuser", found.get().getUsername());
     }

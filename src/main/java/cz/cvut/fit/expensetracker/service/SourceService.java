@@ -7,10 +7,12 @@ import cz.cvut.fit.expensetracker.entity.User;
 import cz.cvut.fit.expensetracker.repository.SourceRepository;
 import cz.cvut.fit.expensetracker.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,18 +22,18 @@ public class SourceService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<SourceResponse> getAllSources(Long userId) {
+    public List<SourceResponse> getAllSources(@NonNull Long userId) {
         return sourceRepository.findByUserId(userId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public SourceResponse getSourceById(Long userId, Long sourceId) {
+    public SourceResponse getSourceById(@NonNull Long userId, @NonNull Long sourceId) {
         Source source = sourceRepository.findById(sourceId)
                 .orElseThrow(() -> new IllegalArgumentException("Source not found"));
 
-        if (!source.getUser().getId().equals(userId)) {
+        if (!Objects.equals(source.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Source not found");
         }
 
@@ -39,7 +41,7 @@ public class SourceService {
     }
 
     @Transactional
-    public SourceResponse createSource(Long userId, SourceRequest request) {
+    public SourceResponse createSource(@NonNull Long userId, @NonNull SourceRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -54,11 +56,11 @@ public class SourceService {
     }
 
     @Transactional
-    public SourceResponse updateSource(Long userId, Long sourceId, SourceRequest request) {
+    public SourceResponse updateSource(@NonNull Long userId, @NonNull Long sourceId, @NonNull SourceRequest request) {
         Source source = sourceRepository.findById(sourceId)
                 .orElseThrow(() -> new IllegalArgumentException("Source not found"));
 
-        if (!source.getUser().getId().equals(userId)) {
+        if (!Objects.equals(source.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Source not found");
         }
 
@@ -71,14 +73,14 @@ public class SourceService {
     }
 
     @Transactional
-    public void deleteSource(Long userId, Long sourceId) {
+    public void deleteSource(@NonNull Long userId, @NonNull Long sourceId) {
         if (!sourceRepository.existsByIdAndUserId(sourceId, userId)) {
             throw new IllegalArgumentException("Source not found");
         }
         sourceRepository.deleteById(sourceId);
     }
 
-    private SourceResponse toResponse(Source source) {
+    private SourceResponse toResponse(@NonNull Source source) {
         return new SourceResponse(
                 source.getId(),
                 source.getUser().getId(),

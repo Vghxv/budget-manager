@@ -13,6 +13,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Objects;
+
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,6 +37,7 @@ class AuthControllerTest {
     private ObjectMapper objectMapper;
     
     @Test
+    @SuppressWarnings("null")
     void testLogin_Success() throws Exception {
         LoginRequest request = new LoginRequest();
         request.setUsername("testuser");
@@ -44,13 +47,14 @@ class AuthControllerTest {
         when(userService.login(anyString(), anyString())).thenReturn(response);
         
         mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("token123"));
     }
     
     @Test
+    @SuppressWarnings("null")
     void testLogin_InvalidCredentials() throws Exception {
         LoginRequest request = new LoginRequest();
         request.setUsername("testuser");
@@ -60,8 +64,8 @@ class AuthControllerTest {
                 .thenThrow(new IllegalArgumentException("Invalid credentials"));
         
         mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isUnauthorized());
     }
 }

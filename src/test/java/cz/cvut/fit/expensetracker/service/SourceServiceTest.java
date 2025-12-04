@@ -92,6 +92,7 @@ class SourceServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testCreateSource_Success() {
         SourceRequest request = new SourceRequest();
         request.setName("Cash");
@@ -117,6 +118,7 @@ class SourceServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateSource_Success() {
         SourceRequest request = new SourceRequest();
         request.setName("Updated Card");

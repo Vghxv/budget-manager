@@ -7,9 +7,12 @@ import cz.cvut.fit.expensetracker.dto.UserResponse;
 import cz.cvut.fit.expensetracker.entity.User;
 import cz.cvut.fit.expensetracker.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.lang.NonNull;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +22,7 @@ public class UserService {
     private final JwtService jwtService;
 
     @Transactional
-    public UserResponse register(RegisterRequest request) {
+    public UserResponse register(@NonNull RegisterRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Username already exists");
         }
@@ -37,7 +40,7 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public LoginResponse login(String username, String password) {
+    public LoginResponse login(@NonNull String username, @NonNull String password) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
 
@@ -50,14 +53,16 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserResponse getProfile(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    public UserResponse getProfile(@NonNull Long userId) {
+        User user = Objects.requireNonNull(
+                userRepository.findById(userId)
+                        .orElseThrow(() -> new IllegalArgumentException("User not found")),
+                "User cannot be null");
         return toResponse(user);
     }
 
     @Transactional
-    public UserResponse updateProfile(Long userId, UpdateUserRequest request) {
+    public UserResponse updateProfile(@NonNull Long userId, @NonNull UpdateUserRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -78,13 +83,15 @@ public class UserService {
     }
 
     @Transactional
-    public void deleteUser(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    public void deleteUser(@NonNull Long userId) {
+        User user = Objects.requireNonNull(
+                userRepository.findById(userId)
+                        .orElseThrow(() -> new IllegalArgumentException("User not found")),
+                "User cannot be null");
         userRepository.delete(user);
     }
 
-    private UserResponse toResponse(User user) {
+    private UserResponse toResponse(@NonNull User user) {
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),

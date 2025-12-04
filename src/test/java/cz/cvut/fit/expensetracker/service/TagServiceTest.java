@@ -106,6 +106,7 @@ class TagServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testCreateTag_Success() {
         TagRequest request = new TagRequest();
         request.setName("Entertainment");
@@ -132,6 +133,7 @@ class TagServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateTag_Success() {
         TagRequest request = new TagRequest();
         request.setName("Updated");

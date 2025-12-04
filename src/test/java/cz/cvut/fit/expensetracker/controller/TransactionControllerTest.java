@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -115,6 +116,7 @@ class TransactionControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testCreateTransaction_Success() throws Exception {
         TransactionRequest request = new TransactionRequest();
         request.setSourceId(1L);
@@ -132,13 +134,14 @@ class TransactionControllerTest {
                 .thenReturn(response);
         
         mockMvc.perform(post("/api/transactions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Shopping"));
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateTransaction_Success() throws Exception {
         TransactionRequest request = new TransactionRequest();
         request.setSourceId(1L);
@@ -156,8 +159,8 @@ class TransactionControllerTest {
                 .thenReturn(response);
         
         mockMvc.perform(put("/api/transactions/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated"));
     }

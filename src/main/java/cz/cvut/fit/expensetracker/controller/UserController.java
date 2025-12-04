@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,7 +28,7 @@ public class UserController {
         @ApiResponse(responseCode = "400", description = "Invalid input or username/email already exists")
     })
     @PostMapping
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody @NonNull RegisterRequest request) {
         try {
             UserResponse response = userService.register(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -42,7 +43,7 @@ public class UserController {
         @ApiResponse(responseCode = "404", description = "User not found")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUser(@PathVariable @NonNull Long id) {
         try {
             UserResponse response = userService.getProfile(id);
             return ResponseEntity.ok(response);
@@ -58,8 +59,8 @@ public class UserController {
     })
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
-            @PathVariable Long id,
-            @Valid @RequestBody UpdateUserRequest request) {
+            @PathVariable @NonNull Long id,
+            @Valid @RequestBody @NonNull UpdateUserRequest request) {
         try {
             UserResponse response = userService.updateProfile(id, request);
             return ResponseEntity.ok(response);
@@ -74,7 +75,7 @@ public class UserController {
         @ApiResponse(responseCode = "404", description = "User not found")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable @NonNull Long id) {
         try {
             userService.deleteUser(id);
             return ResponseEntity.noContent().build();

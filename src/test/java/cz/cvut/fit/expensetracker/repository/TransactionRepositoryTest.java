@@ -65,8 +65,8 @@ class TransactionRepositoryTest {
     
     @Test
     void testFindByUserId() {
-        Transaction t1 = createTransaction("Shopping", new BigDecimal("50.00"), LocalDate.now());
-        Transaction t2 = createTransaction("Bus fare", new BigDecimal("5.00"), LocalDate.now());
+        createTransaction("Shopping", new BigDecimal("50.00"), LocalDate.now());
+        createTransaction("Bus fare", new BigDecimal("5.00"), LocalDate.now());
         
         List<Transaction> transactions = transactionRepository.findByUserId(testUser.getId());
         

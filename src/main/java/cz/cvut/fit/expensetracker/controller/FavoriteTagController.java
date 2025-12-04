@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,7 +27,7 @@ public class FavoriteTagController {
         @ApiResponse(responseCode = "404", description = "User not found")
     })
     @GetMapping
-    public ResponseEntity<List<TagResponse>> getFavoriteTags(@PathVariable Long userId) {
+    public ResponseEntity<List<TagResponse>> getFavoriteTags(@PathVariable @NonNull Long userId) {
         try {
             List<TagResponse> tags = favoriteTagService.getFavoriteTags(userId);
             return ResponseEntity.ok(tags);
@@ -42,8 +43,8 @@ public class FavoriteTagController {
     })
     @PostMapping("/{tagId}")
     public ResponseEntity<TagResponse> addFavoriteTag(
-            @PathVariable Long userId,
-            @PathVariable Long tagId) {
+            @PathVariable @NonNull Long userId,
+            @PathVariable @NonNull Long tagId) {
         try {
             TagResponse tag = favoriteTagService.addFavoriteTag(userId, tagId);
             return ResponseEntity.status(HttpStatus.CREATED).body(tag);
@@ -59,8 +60,8 @@ public class FavoriteTagController {
     })
     @DeleteMapping("/{tagId}")
     public ResponseEntity<Void> removeFavoriteTag(
-            @PathVariable Long userId,
-            @PathVariable Long tagId) {
+            @PathVariable @NonNull Long userId,
+            @PathVariable @NonNull Long tagId) {
         try {
             favoriteTagService.removeFavoriteTag(userId, tagId);
             return ResponseEntity.noContent().build();

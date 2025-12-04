@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -80,6 +81,7 @@ class SourceControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testCreateSource_Success() throws Exception {
         SourceRequest request = new SourceRequest();
         request.setName("Credit Card");
@@ -90,14 +92,15 @@ class SourceControllerTest {
         when(sourceService.createSource(eq(1L), any(SourceRequest.class))).thenReturn(response);
         
         mockMvc.perform(post("/api/sources")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Credit Card"))
                 .andExpect(jsonPath("$.icon").value("credit-card"));
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateSource_Success() throws Exception {
         SourceRequest request = new SourceRequest();
         request.setName("Updated Card");
@@ -108,8 +111,8 @@ class SourceControllerTest {
         when(sourceService.updateSource(eq(1L), eq(1L), any(SourceRequest.class))).thenReturn(response);
         
         mockMvc.perform(put("/api/sources/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated Card"));
     }

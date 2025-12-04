@@ -5,11 +5,14 @@ import cz.cvut.fit.expensetracker.dto.TransactionResponse;
 import cz.cvut.fit.expensetracker.entity.*;
 import cz.cvut.fit.expensetracker.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,7 +25,7 @@ public class TransactionService {
     private final TransactionTagRepository transactionTagRepository;
 
     @Transactional(readOnly = true)
-    public List<TransactionResponse> getAllTransactions(Long userId, LocalDate startDate, LocalDate endDate, List<Long> tagIds) {
+    public List<TransactionResponse> getAllTransactions(@NonNull Long userId, @Nullable LocalDate startDate, @Nullable LocalDate endDate, @Nullable List<Long> tagIds) {
         List<Transaction> transactions;
         
         if (startDate != null && endDate != null && tagIds != null && !tagIds.isEmpty()) {
@@ -41,11 +44,11 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public TransactionResponse getTransactionById(Long userId, Long transactionId) {
+    public TransactionResponse getTransactionById(@NonNull Long userId, @NonNull Long transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new IllegalArgumentException("Transaction not found"));
 
-        if (!transaction.getUser().getId().equals(userId)) {
+        if (!Objects.equals(transaction.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Transaction not found");
         }
 
@@ -53,14 +56,18 @@ public class TransactionService {
     }
 
     @Transactional
-    public TransactionResponse createTransaction(Long userId, TransactionRequest request) {
+    public TransactionResponse createTransaction(@NonNull Long userId, @NonNull TransactionRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        Source source = sourceRepository.findById(request.getSourceId())
+        Long sourceId = request.getSourceId();
+        if (sourceId == null) {
+            throw new IllegalArgumentException("Source ID is required");
+        }
+        Source source = sourceRepository.findById(sourceId)
                 .orElseThrow(() -> new IllegalArgumentException("Source not found"));
 
-        if (!source.getUser().getId().equals(userId)) {
+        if (!Objects.equals(source.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Source not found");
         }
 
@@ -76,11 +83,18 @@ public class TransactionService {
         transaction = transactionRepository.save(transaction);
 
         // Create transaction-tag associations
-        for (Long tagId : request.getTagIds()) {
+        List<Long> tagIds = request.getTagIds();
+        if (tagIds == null) {
+            throw new IllegalArgumentException("Tag IDs are required");
+        }
+        for (Long tagId : tagIds) {
+            if (tagId == null) {
+                throw new IllegalArgumentException("Tag ID cannot be null");
+            }
             Tag tag = tagRepository.findById(tagId)
                     .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + tagId));
 
-            if (!tag.getUser().getId().equals(userId)) {
+            if (!Objects.equals(tag.getUser().getId(), userId)) {
                 throw new IllegalArgumentException("Tag not found: " + tagId);
             }
 
@@ -94,18 +108,22 @@ public class TransactionService {
     }
 
     @Transactional
-    public TransactionResponse updateTransaction(Long userId, Long transactionId, TransactionRequest request) {
+    public TransactionResponse updateTransaction(@NonNull Long userId, @NonNull Long transactionId, @NonNull TransactionRequest request) {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new IllegalArgumentException("Transaction not found"));
 
-        if (!transaction.getUser().getId().equals(userId)) {
+        if (!Objects.equals(transaction.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Transaction not found");
         }
 
-        Source source = sourceRepository.findById(request.getSourceId())
+        Long sourceId = request.getSourceId();
+        if (sourceId == null) {
+            throw new IllegalArgumentException("Source ID is required");
+        }
+        Source source = sourceRepository.findById(sourceId)
                 .orElseThrow(() -> new IllegalArgumentException("Source not found"));
 
-        if (!source.getUser().getId().equals(userId)) {
+        if (!Objects.equals(source.getUser().getId(), userId)) {
             throw new IllegalArgumentException("Source not found");
         }
 
@@ -118,11 +136,18 @@ public class TransactionService {
 
         // Update tags
         transactionTagRepository.deleteByTransactionId(transactionId);
-        for (Long tagId : request.getTagIds()) {
+        List<Long> tagIds = request.getTagIds();
+        if (tagIds == null) {
+            throw new IllegalArgumentException("Tag IDs are required");
+        }
+        for (Long tagId : tagIds) {
+            if (tagId == null) {
+                throw new IllegalArgumentException("Tag ID cannot be null");
+            }
             Tag tag = tagRepository.findById(tagId)
                     .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + tagId));
 
-            if (!tag.getUser().getId().equals(userId)) {
+            if (!Objects.equals(tag.getUser().getId(), userId)) {
                 throw new IllegalArgumentException("Tag not found: " + tagId);
             }
 
@@ -137,14 +162,14 @@ public class TransactionService {
     }
 
     @Transactional
-    public void deleteTransaction(Long userId, Long transactionId) {
+    public void deleteTransaction(@NonNull Long userId, @NonNull Long transactionId) {
         if (!transactionRepository.existsByIdAndUserId(transactionId, userId)) {
             throw new IllegalArgumentException("Transaction not found");
         }
         transactionRepository.deleteById(transactionId);
     }
 
-    private TransactionResponse toResponse(Transaction transaction) {
+    private TransactionResponse toResponse(@NonNull Transaction transaction) {
         List<Long> tagIds = transactionTagRepository.findTagIdsByTransactionId(transaction.getId());
         return new TransactionResponse(
                 transaction.getId(),

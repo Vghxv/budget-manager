@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -93,6 +94,7 @@ class TagControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testCreateTag_Success() throws Exception {
         TagRequest request = new TagRequest();
         request.setName("Entertainment");
@@ -104,8 +106,8 @@ class TagControllerTest {
         when(tagService.createTag(eq(1L), any(TagRequest.class))).thenReturn(response);
         
         mockMvc.perform(post("/api/users/1/tags")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Entertainment"))
                 .andExpect(jsonPath("$.type").value("EXPENSE"));
@@ -114,6 +116,7 @@ class TagControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testCreateTag_InvalidData() throws Exception {
         TagRequest request = new TagRequest();
         request.setName("");
@@ -123,12 +126,13 @@ class TagControllerTest {
                 .thenThrow(new IllegalArgumentException("Invalid tag data"));
         
         mockMvc.perform(post("/api/users/1/tags")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isBadRequest());
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateTag_Success() throws Exception {
         TagRequest request = new TagRequest();
         request.setName("Updated Tag");
@@ -140,8 +144,8 @@ class TagControllerTest {
         when(tagService.updateTag(eq(1L), eq(1L), any(TagRequest.class))).thenReturn(response);
         
         mockMvc.perform(put("/api/users/1/tags/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated Tag"));
         
@@ -149,6 +153,7 @@ class TagControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateTag_NotFound() throws Exception {
         TagRequest request = new TagRequest();
         request.setName("Updated");
@@ -160,8 +165,8 @@ class TagControllerTest {
                 .thenThrow(new IllegalArgumentException("Tag not found"));
         
         mockMvc.perform(put("/api/users/1/tags/999")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isNotFound());
     }
     

@@ -66,12 +66,14 @@ class FavoriteTagServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testAddFavoriteTag_Success() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(tagRepository.findById(1L)).thenReturn(Optional.of(testTag));
         when(favoriteTagRepository.existsByUserIdAndTagId(1L, 1L)).thenReturn(false);
+        UserFavoriteTag savedFavorite = new UserFavoriteTag();
         when(favoriteTagRepository.save(any(UserFavoriteTag.class)))
-                .thenReturn(new UserFavoriteTag());
+                .thenReturn(savedFavorite);
         
         TagResponse result = favoriteTagService.addFavoriteTag(1L, 1L);
         
@@ -81,6 +83,7 @@ class FavoriteTagServiceTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testAddFavoriteTag_AlreadyExists() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(tagRepository.findById(1L)).thenReturn(Optional.of(testTag));

@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,7 +28,7 @@ public class SourceController {
         @ApiResponse(responseCode = "200", description = "Sources retrieved successfully")
     })
     @GetMapping
-    public ResponseEntity<List<SourceResponse>> getSources(@CurrentUser Long userId) {
+    public ResponseEntity<List<SourceResponse>> getSources(@CurrentUser @NonNull Long userId) {
         List<SourceResponse> sources = sourceService.getAllSources(userId);
         return ResponseEntity.ok(sources);
     }
@@ -38,7 +39,7 @@ public class SourceController {
         @ApiResponse(responseCode = "404", description = "Source not found")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<SourceResponse> getSource(@CurrentUser Long userId, @PathVariable Long id) {
+    public ResponseEntity<SourceResponse> getSource(@CurrentUser @NonNull Long userId, @PathVariable @NonNull Long id) {
         SourceResponse source = sourceService.getSourceById(userId, id);
         return ResponseEntity.ok(source);
     }
@@ -50,8 +51,8 @@ public class SourceController {
     })
     @PostMapping
     public ResponseEntity<SourceResponse> createSource(
-            @CurrentUser Long userId,
-            @Valid @RequestBody SourceRequest request) {
+            @CurrentUser @NonNull Long userId,
+            @Valid @RequestBody @NonNull SourceRequest request) {
         SourceResponse source = sourceService.createSource(userId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(source);
     }
@@ -63,9 +64,9 @@ public class SourceController {
     })
     @PutMapping("/{id}")
     public ResponseEntity<SourceResponse> updateSource(
-            @CurrentUser Long userId,
-            @PathVariable Long id,
-            @Valid @RequestBody SourceRequest request) {
+            @CurrentUser @NonNull Long userId,
+            @PathVariable @NonNull Long id,
+            @Valid @RequestBody @NonNull SourceRequest request) {
         SourceResponse source = sourceService.updateSource(userId, id, request);
         return ResponseEntity.ok(source);
     }
@@ -76,7 +77,7 @@ public class SourceController {
         @ApiResponse(responseCode = "404", description = "Source not found")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteSource(@CurrentUser Long userId, @PathVariable Long id) {
+    public ResponseEntity<Void> deleteSource(@CurrentUser @NonNull Long userId, @PathVariable @NonNull Long id) {
         sourceService.deleteSource(userId, id);
         return ResponseEntity.noContent().build();
     }

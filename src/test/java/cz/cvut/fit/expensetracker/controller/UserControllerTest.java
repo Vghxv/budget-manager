@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -37,6 +38,7 @@ class UserControllerTest {
     private ObjectMapper objectMapper;
     
     @Test
+    @SuppressWarnings("null")
     void testRegister_Success() throws Exception {
         RegisterRequest request = new RegisterRequest();
         request.setUsername("newuser");
@@ -47,8 +49,8 @@ class UserControllerTest {
         when(userService.register(any(RegisterRequest.class))).thenReturn(response);
         
         mockMvc.perform(post("/api/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.username").value("newuser"))
@@ -58,6 +60,7 @@ class UserControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testRegister_UsernameExists() throws Exception {
         RegisterRequest request = new RegisterRequest();
         request.setUsername("existinguser");
@@ -68,8 +71,8 @@ class UserControllerTest {
                 .thenThrow(new IllegalArgumentException("Username already exists"));
         
         mockMvc.perform(post("/api/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isBadRequest());
     }
     
@@ -96,6 +99,7 @@ class UserControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateUser_Success() throws Exception {
         UpdateUserRequest request = new UpdateUserRequest();
         request.setUsername("updateduser");
@@ -105,8 +109,8 @@ class UserControllerTest {
         when(userService.updateProfile(eq(1L), any(UpdateUserRequest.class))).thenReturn(response);
         
         mockMvc.perform(put("/api/users/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("updateduser"));
         
@@ -114,6 +118,7 @@ class UserControllerTest {
     }
     
     @Test
+    @SuppressWarnings("null")
     void testUpdateUser_InvalidData() throws Exception {
         UpdateUserRequest request = new UpdateUserRequest();
         request.setUsername("taken");
@@ -123,8 +128,8 @@ class UserControllerTest {
                 .thenThrow(new IllegalArgumentException("Username already exists"));
         
         mockMvc.perform(put("/api/users/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isBadRequest());
     }
     
