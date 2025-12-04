@@ -612,11 +612,11 @@ export const TransactionsScreen: React.FC = () => {
             return (
               <Card key={transaction.id}>
                 <div className="flex items-start">
-                  <div
-                    onClick={() => openEditModal(transaction)}
-                    className="flex-1 mr-4 text-left hover:opacity-70 transition-opacity cursor-pointer"
-                  >
-                    <h3 className="text-lg font-semibold text-gray-800 mb-1">
+                  <div className="flex-1 mr-4 text-left">
+                    <h3
+                      onClick={() => openEditModal(transaction)}
+                      className="text-lg font-semibold text-gray-800 mb-1 hover:opacity-70 transition-opacity cursor-pointer"
+                    >
                       {transaction.title}
                     </h3>
                     {transaction.description && (
@@ -637,7 +637,7 @@ export const TransactionsScreen: React.FC = () => {
                               e.stopPropagation();
                               toggleTagFilter(tag.id);
                             }}
-                            className="flex items-center py-1 px-2 rounded-lg border bg-gray-50 text-xs"
+                            className="flex items-center py-1 px-2 rounded-lg border bg-gray-50 text-xs hover:opacity-70 transition-opacity"
                             style={{ borderColor: tag.color }}
                           >
                             <span className="text-xs mr-1">{tag.icon}</span>
@@ -653,7 +653,7 @@ export const TransactionsScreen: React.FC = () => {
                           e.stopPropagation();
                           toggleSourceFilter(source.id);
                         }}
-                        className="flex items-center py-1 px-2 bg-green-50 rounded text-xs mt-1"
+                        className="flex items-center py-1 px-2 bg-green-50 rounded text-xs mt-1 hover:opacity-70 transition-opacity"
                       >
                         <span className="text-xs mr-1">{source.icon || '💳'}</span>
                         <span className="text-xs text-green-800 font-medium">{source.name}</span>
