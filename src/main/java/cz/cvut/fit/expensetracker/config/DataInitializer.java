@@ -35,6 +35,10 @@ public class DataInitializer implements CommandLineRunner {
         if (demoUser != null) {
             initializeDemoData(demoUser);
         }
+        User administratorUser = initializeAdministratorUser();
+        if (administratorUser != null) {
+            initializeDemoData(administratorUser);
+        }
     }
 
     private User initializeDemoUser() {
@@ -68,6 +72,23 @@ public class DataInitializer implements CommandLineRunner {
             }
             return null;
         }
+    }
+    private User initializeAdministratorUser() {
+        String administratorUsername = "admin";
+        if (!userRepository.existsByUsername(administratorUsername)) {
+            User administratorUser = new User();
+            administratorUser.setUsername(administratorUsername);
+            administratorUser.setEmail("admin@expensetracker.local");
+            administratorUser.setPasswordHash(passwordEncoder.encode("admin123"));
+            administratorUser.setRole(0); // Set role to administrator (0)
+            administratorUser = userRepository.save(administratorUser);
+            log.info("Administrator user '{}' created successfully", administratorUsername);
+            return administratorUser;
+        } else {
+            User existingUser = userRepository.findByUsername(administratorUsername).orElse(null);
+            log.info("Administrator user '{}' already exists", administratorUsername);
+            return existingUser;
+        }    
     }
 
     private void initializeDemoData(@NonNull User user) {
