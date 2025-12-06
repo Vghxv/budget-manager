@@ -22,6 +22,7 @@ const api = axios.create({
 
 // Add auth token to requests
 let authToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
 
 export const setAuthToken = (token: string | null) => {
   authToken = token;
@@ -31,6 +32,23 @@ export const setAuthToken = (token: string | null) => {
     delete api.defaults.headers.common['Authorization'];
   }
 };
+
+// Set callback for handling unauthorized responses
+export const setOnUnauthorized = (callback: (() => void) | null) => {
+  onUnauthorized = callback;
+};
+
+// Response interceptor to handle token expiration
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // If we get a 401 Unauthorized, the token is invalid or expired
+    if (error.response?.status === 401 && onUnauthorized) {
+      onUnauthorized();
+    }
+    return Promise.reject(error);
+  }
+);
 
 // Helper to check if we should use mock data
 const useMockData = false; // Set to false to use real backend

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   IoHome,
   IoHomeOutline,
@@ -25,6 +25,49 @@ import {
   ProfileScreen,
   AdminScreen,
 } from '../screens';
+
+// ProtectedRoute component to handle authentication
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isLoading } = useAuth();
+  const navigate = useNavigate();
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="text-gray-600">Loading...</div>
+      </div>
+    );
+  }
+
+  // If not authenticated, redirect to login
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <>{children}</>;
+};
+
+// PublicRoute component to redirect authenticated users away from login
+const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, isLoading } = useAuth();
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="text-gray-600">Loading...</div>
+      </div>
+    );
+  }
+
+  // If authenticated, redirect to dashboard
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <>{children}</>;
+};
 
 const TabLink: React.FC<{ to: string; icon: React.ReactNode; activeIcon: React.ReactNode; label: string }> = ({
   to,
@@ -64,6 +107,7 @@ const MainTabs = () => {
           <Route path="/profile" element={<ProfileScreen />} />
           {isAdmin && <Route path="/admin" element={<AdminScreen />} />}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </div>
       <nav className="border-t border-gray-200 bg-white">
@@ -105,15 +149,12 @@ const MainTabs = () => {
             label="Profile"
           />
           {isAdmin && (
-            <Link
+            <TabLink
               to="/admin"
-              className={`flex flex-col items-center justify-center px-4 py-2 text-sm font-medium transition-colors ${
-                window.location.pathname === '/admin' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <span className="text-2xl">⚙️</span>
-              <span className="mt-1">Admin</span>
-            </Link>
+              icon={<span className="text-2xl">⚙️</span>}
+              activeIcon={<span className="text-2xl">⚙️</span>}
+              label="Admin"
+            />
           )}
         </div>
       </nav>
@@ -122,16 +163,28 @@ const MainTabs = () => {
 };
 
 export const AppNavigator = () => {
-  const { user } = useAuth();
-
   return (
     <BrowserRouter>
       <Routes>
-        {!user ? (
-          <Route path="*" element={<LoginScreen />} />
-        ) : (
-          <Route path="*" element={<MainTabs />} />
-        )}
+        {/* Public route - redirects to dashboard if already logged in */}
+        <Route
+          path="/login"
+          element={
+            <PublicRoute>
+              <LoginScreen />
+            </PublicRoute>
+          }
+        />
+        
+        {/* Protected routes - require authentication */}
+        <Route
+          path="/*"
+          element={
+            <ProtectedRoute>
+              <MainTabs />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );
