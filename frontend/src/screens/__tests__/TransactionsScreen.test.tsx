@@ -24,6 +24,7 @@ vi.mock('../../services/api', () => ({
   tagApi: {
     getAll: vi.fn(),
   },
+  setOnUnauthorized: vi.fn(),
   sourceApi: {
     getAll: vi.fn(),
   },

@@ -21,6 +21,7 @@ vi.mock('../../services/api', () => ({
     update: vi.fn(),
     delete: vi.fn(),
   },
+  setOnUnauthorized: vi.fn(),
 }));
 
 globalThis.alert = vi.fn();

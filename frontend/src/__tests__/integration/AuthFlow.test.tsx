@@ -17,6 +17,7 @@ vi.mock('../../context/AuthContext', async (importOriginal) => {
 
 vi.mock('../../services/api', () => ({
   setAuthToken: vi.fn(),
+  setOnUnauthorized: vi.fn(),
   userApi: {
     getProfile: vi.fn(),
     updateProfile: vi.fn(),
@@ -59,7 +60,7 @@ describe('AuthFlow Integration', () => {
 
     // After login, should see dashboard
     await waitFor(() => {
-      expect(screen.getByText('Dashboard')).toBeInTheDocument();
+      expect(screen.getAllByText('Dashboard').length).toBeGreaterThan(0);
     });
   });
 
@@ -80,7 +81,7 @@ describe('AuthFlow Integration', () => {
     render(<AppNavigator />, { skipRouter: true });
 
     await waitFor(() => {
-      expect(screen.getByText('Dashboard')).toBeInTheDocument();
+      expect(screen.getAllByText('Dashboard').length).toBeGreaterThan(0);
     });
   });
 
@@ -130,7 +131,7 @@ describe('AuthFlow Integration', () => {
     rerender(<ProfileScreen />);
   }, 10000);
 
-  it('protects routes when not authenticated', () => {
+  it('protects routes when not authenticated', async () => {
     (useAuth as any).mockReturnValue({
       user: null,
       login: mockLogin,
@@ -141,6 +142,12 @@ describe('AuthFlow Integration', () => {
 
     render(<AppNavigator />, { skipRouter: true });
 
+    // Wait for LoginScreen to render - check for a unique element first
+    await waitFor(() => {
+      expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
+    }, { timeout: 3000 });
+    
+    // Then check for Expense Tracker
     expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
     expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
   });

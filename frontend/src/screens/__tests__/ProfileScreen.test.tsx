@@ -19,6 +19,7 @@ vi.mock('../../services/api', () => ({
     getProfile: vi.fn(),
     updateProfile: vi.fn(),
   },
+  setOnUnauthorized: vi.fn(),
 }));
 
 globalThis.alert = vi.fn();

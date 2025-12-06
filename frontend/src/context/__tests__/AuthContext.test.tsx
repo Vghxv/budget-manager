@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '../../test/utils';
 import { renderHook, act } from '@testing-library/react';
 import { AuthProvider, useAuth } from '../AuthContext';
@@ -11,6 +11,7 @@ vi.mock('../../services/api', () => ({
     register: vi.fn(),
   },
   setAuthToken: vi.fn(),
+  setOnUnauthorized: vi.fn(),
 }));
 
 vi.mock('../../utils/defaultTags', () => ({
@@ -20,6 +21,12 @@ vi.mock('../../utils/defaultTags', () => ({
 describe('AuthContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Clear localStorage before each test
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   it('provides initial state', () => {
@@ -184,6 +191,341 @@ describe('AuthContext', () => {
     }).toThrow('useAuth must be used within AuthProvider');
 
     consoleSpy.mockRestore();
+  });
+
+  describe('localStorage persistence', () => {
+    it('saves token and user to localStorage on login', async () => {
+      (api.userApi.login as any).mockResolvedValue({
+        user: mockUser,
+        token: mockToken,
+      });
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        await result.current.login({
+          username: 'testuser',
+          password: 'password123',
+        });
+      });
+
+      const storedToken = localStorage.getItem('auth_token');
+      const storedUser = localStorage.getItem('auth_user');
+      const storedExpiration = localStorage.getItem('auth_expiration');
+
+      expect(storedToken).toBe(mockToken);
+      expect(storedUser).toBe(JSON.stringify(mockUser));
+      expect(storedExpiration).toBeTruthy();
+      expect(parseInt(storedExpiration!, 10)).toBeGreaterThan(Date.now());
+    });
+
+    it('saves token and user to localStorage on register', async () => {
+      (api.userApi.register as any).mockResolvedValue(mockUser);
+      (api.userApi.login as any).mockResolvedValue({
+        user: mockUser,
+        token: mockToken,
+      });
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        await result.current.register({
+          username: 'newuser',
+          email: 'newuser@example.com',
+          password: 'password123',
+        });
+      });
+
+      const storedToken = localStorage.getItem('auth_token');
+      const storedUser = localStorage.getItem('auth_user');
+      expect(storedToken).toBe(mockToken);
+      expect(storedUser).toBe(JSON.stringify(mockUser));
+    });
+
+    it('clears localStorage on logout', async () => {
+      (api.userApi.login as any).mockResolvedValue({
+        user: mockUser,
+        token: mockToken,
+      });
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        await result.current.login({
+          username: 'testuser',
+          password: 'password123',
+        });
+      });
+
+      // Verify data is stored
+      expect(localStorage.getItem('auth_token')).toBeTruthy();
+
+      act(() => {
+        result.current.logout();
+      });
+
+      // Verify data is cleared
+      expect(localStorage.getItem('auth_token')).toBeNull();
+      expect(localStorage.getItem('auth_user')).toBeNull();
+      expect(localStorage.getItem('auth_expiration')).toBeNull();
+    });
+  });
+
+  describe('session restoration', () => {
+    it('restores session from localStorage on mount if token is valid', async () => {
+      const expirationTime = Date.now() + 12 * 60 * 60 * 1000; // 12 hours from now
+      localStorage.setItem('auth_token', mockToken);
+      localStorage.setItem('auth_user', JSON.stringify(mockUser));
+      localStorage.setItem('auth_expiration', expirationTime.toString());
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+
+      expect(result.current.user).toEqual(mockUser);
+      expect(result.current.token).toBe(mockToken);
+      expect(api.setAuthToken).toHaveBeenCalledWith(mockToken);
+    });
+
+    it('does not restore session if token is expired', async () => {
+      const expirationTime = Date.now() - 1000; // Expired (1 second ago)
+      localStorage.setItem('auth_token', mockToken);
+      localStorage.setItem('auth_user', JSON.stringify(mockUser));
+      localStorage.setItem('auth_expiration', expirationTime.toString());
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+
+      expect(result.current.user).toBeNull();
+      expect(result.current.token).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    it('does not restore session if localStorage data is missing', async () => {
+      // No localStorage data
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+
+      expect(result.current.user).toBeNull();
+      expect(result.current.token).toBeNull();
+    });
+
+    it('does not restore session if user data is invalid JSON', async () => {
+      const expirationTime = Date.now() + 12 * 60 * 60 * 1000;
+      localStorage.setItem('auth_token', mockToken);
+      localStorage.setItem('auth_user', 'invalid json');
+      localStorage.setItem('auth_expiration', expirationTime.toString());
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+
+      expect(result.current.user).toBeNull();
+      expect(result.current.token).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    it('starts with isLoading true when checking localStorage', async () => {
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      // Initially should be loading while checking localStorage
+      // Note: This may be false immediately if localStorage check is synchronous in test environment
+      // The important thing is that it eventually becomes false
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+    });
+  });
+
+  describe('unauthorized callback', () => {
+    it('sets up unauthorized callback on mount', () => {
+      renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      expect(api.setOnUnauthorized).toHaveBeenCalled();
+    });
+
+    it('calls logout when unauthorized callback is triggered', async () => {
+      let unauthorizedCallback: (() => void) | null = null;
+      (api.setOnUnauthorized as any).mockImplementation((callback: () => void) => {
+        unauthorizedCallback = callback;
+      });
+
+      (api.userApi.login as any).mockResolvedValue({
+        user: mockUser,
+        token: mockToken,
+      });
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        await result.current.login({
+          username: 'testuser',
+          password: 'password123',
+        });
+      });
+
+      expect(result.current.user).toEqual(mockUser);
+
+      // Trigger unauthorized callback
+      act(() => {
+        if (unauthorizedCallback) {
+          unauthorizedCallback();
+        }
+      });
+
+      expect(result.current.user).toBeNull();
+      expect(result.current.token).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    it('cleans up unauthorized callback on unmount', () => {
+      const { unmount } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      unmount();
+
+      expect(api.setOnUnauthorized).toHaveBeenCalledWith(null);
+    });
+  });
+
+  describe('error handling', () => {
+    it('handles login error with response data', async () => {
+      const error: any = new Error('Login failed');
+      error.response = {
+        data: {
+          message: 'Invalid credentials',
+        },
+      };
+      (api.userApi.login as any).mockRejectedValue(error);
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        try {
+          await result.current.login({
+            username: 'testuser',
+            password: 'wrongpassword',
+          });
+        } catch (e) {
+          // Expected to throw
+        }
+      });
+
+      expect(result.current.error).toBe('Invalid credentials');
+    });
+
+    it('handles login error without response data', async () => {
+      const error = new Error('Network error');
+      (api.userApi.login as any).mockRejectedValue(error);
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        try {
+          await result.current.login({
+            username: 'testuser',
+            password: 'password123',
+          });
+        } catch (e) {
+          // Expected to throw
+        }
+      });
+
+      expect(result.current.error).toBe('Login failed');
+    });
+
+    it('handles registration error with response data', async () => {
+      const error: any = new Error('Registration failed');
+      error.response = {
+        data: {
+          message: 'Username already exists',
+        },
+      };
+      (api.userApi.register as any).mockRejectedValue(error);
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        try {
+          await result.current.register({
+            username: 'existinguser',
+            email: 'existing@example.com',
+            password: 'password123',
+          });
+        } catch (e) {
+          // Expected to throw
+        }
+      });
+
+      expect(result.current.error).toBe('Username already exists');
+    });
+
+    it('handles registration success but login failure', async () => {
+      (api.userApi.register as any).mockResolvedValue(mockUser);
+      const loginError: any = new Error('Login failed');
+      loginError.response = {
+        data: {
+          message: 'Login error after registration',
+        },
+      };
+      (api.userApi.login as any).mockRejectedValue(loginError);
+
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: AuthProvider,
+      });
+
+      await act(async () => {
+        try {
+          await result.current.register({
+            username: 'newuser',
+            email: 'newuser@example.com',
+            password: 'password123',
+          });
+        } catch (e) {
+          // Expected to throw
+        }
+      });
+
+      expect(result.current.error).toBe('Login error after registration');
+    });
   });
 });
 

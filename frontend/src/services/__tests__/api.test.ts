@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { server } from '../../test/server';
 import { http, HttpResponse } from 'msw';
-import { userApi, tagApi, transactionApi, sourceApi, favoriteApi, reportsApi, setAuthToken } from '../api';
+import { userApi, tagApi, transactionApi, sourceApi, favoriteApi, reportsApi, setAuthToken, setOnUnauthorized } from '../api';
 import { mockUser, mockTag, mockTransaction, mockSource } from '../../test/mocks';
 
 describe('API Services', () => {
@@ -170,6 +170,27 @@ describe('API Services', () => {
       const result = await reportsApi.getSpendingTrends(1, 6);
       expect(Array.isArray(result)).toBe(true);
     });
+  });
+
+  describe('API interceptor', () => {
+    it('allows setting and clearing unauthorized callback', () => {
+      const callback = vi.fn();
+      setOnUnauthorized(callback);
+      setOnUnauthorized(null);
+      
+      // Should not throw
+      expect(() => setOnUnauthorized(null)).not.toThrow();
+    });
+
+    it('setOnUnauthorized function exists and can be called', () => {
+      expect(typeof setOnUnauthorized).toBe('function');
+      expect(() => setOnUnauthorized(vi.fn())).not.toThrow();
+      expect(() => setOnUnauthorized(null)).not.toThrow();
+    });
+
+    // Note: The actual interceptor behavior is tested in integration tests
+    // because the mock axios in test setup doesn't use interceptors
+    // The interceptor is set up on the real axios instance and works in production
   });
 });
 

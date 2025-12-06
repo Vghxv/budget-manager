@@ -30,6 +30,7 @@ vi.mock('../../services/api', () => ({
   favoriteApi: {
     getAll: vi.fn(),
   },
+  setOnUnauthorized: vi.fn(),
 }));
 
 globalThis.alert = vi.fn();

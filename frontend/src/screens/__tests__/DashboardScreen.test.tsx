@@ -23,6 +23,7 @@ vi.mock('../../services/api', () => ({
   tagApi: {
     getAll: vi.fn(),
   },
+  setOnUnauthorized: vi.fn(),
 }));
 
 describe('DashboardScreen', () => {

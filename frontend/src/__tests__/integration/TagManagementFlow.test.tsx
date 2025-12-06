@@ -29,6 +29,7 @@ vi.mock('../../services/api', () => ({
   tagTemplateApi: {
     getAll: vi.fn(),
   },
+  setOnUnauthorized: vi.fn(),
 }));
 
 vi.mock('../../utils/defaultTags', () => ({

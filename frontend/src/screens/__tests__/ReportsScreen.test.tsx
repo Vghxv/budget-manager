@@ -19,6 +19,7 @@ vi.mock('../../services/api', () => ({
     getSpendingBySource: vi.fn(),
     getSpendingTrends: vi.fn(),
   },
+  setOnUnauthorized: vi.fn(),
 }));
 
 describe('ReportsScreen', () => {

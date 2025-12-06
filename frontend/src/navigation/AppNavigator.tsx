@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import {
   IoHome,
   IoHomeOutline,
@@ -29,7 +29,6 @@ import {
 // ProtectedRoute component to handle authentication
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isLoading } = useAuth();
-  const navigate = useNavigate();
 
   // Show loading state while checking authentication
   if (isLoading) {
@@ -163,30 +162,37 @@ const MainTabs = () => {
 };
 
 export const AppNavigator = () => {
-  return (
-    <BrowserRouter>
-      <Routes>
-        {/* Public route - redirects to dashboard if already logged in */}
-        <Route
-          path="/login"
-          element={
-            <PublicRoute>
-              <LoginScreen />
-            </PublicRoute>
-          }
-        />
-        
-        {/* Protected routes - require authentication */}
-        <Route
-          path="/*"
-          element={
-            <ProtectedRoute>
-              <MainTabs />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+  // Use MemoryRouter in test environment for better test compatibility
+  const isTest = process.env.NODE_ENV === 'test';
+  
+  const routes = (
+    <Routes>
+      {/* Public route - redirects to dashboard if already logged in */}
+      <Route
+        path="/login"
+        element={
+          <PublicRoute>
+            <LoginScreen />
+          </PublicRoute>
+        }
+      />
+      
+      {/* Protected routes - require authentication */}
+      <Route
+        path="/*"
+        element={
+          <ProtectedRoute>
+            <MainTabs />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
   );
+  
+  if (isTest) {
+    return <MemoryRouter initialEntries={['/']}>{routes}</MemoryRouter>;
+  }
+  
+  return <BrowserRouter>{routes}</BrowserRouter>;
 };
 

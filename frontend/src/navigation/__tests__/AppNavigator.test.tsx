@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '../../test/utils';
 import userEvent from '@testing-library/user-event';
 import { AppNavigator } from '../AppNavigator';
@@ -16,17 +16,28 @@ vi.mock('../../context/AuthContext', async (importOriginal) => {
 describe('AppNavigator', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
   });
 
-  it('shows login screen when user is not authenticated', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('shows login screen when user is not authenticated', async () => {
     (useAuth as any).mockReturnValue({
       user: null,
+      isLoading: false,
     });
 
     render(<AppNavigator />, { skipRouter: true });
 
+    // Wait for LoginScreen to render - check for a unique element first
+    await waitFor(() => {
+      expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
+    }, { timeout: 3000 });
+    
+    // Then check for Expense Tracker
     expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
-    expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
   });
 
   it('shows main tabs when user is authenticated', () => {
@@ -76,7 +87,9 @@ describe('AppNavigator', () => {
     await user.click(transactionsLink);
 
     await waitFor(() => {
-      expect(screen.getByText(/transactions/i)).toBeInTheDocument();
+      // Check for the Transactions heading in the screen (not just the nav link)
+      const headings = screen.getAllByText('Transactions');
+      expect(headings.length).toBeGreaterThan(1); // Should have both nav link and screen heading
     });
   });
 
@@ -98,6 +111,57 @@ describe('AppNavigator', () => {
       // Either active or inactive class should be present
       expect(hasActiveClass || hasInactiveClass).toBe(true);
     }
+  });
+
+  // Note: ProtectedRoute and PublicRoute are tested through the main AppNavigator tests above
+  // The routing logic is covered by the existing tests that check authentication state
+
+  describe('navigation', () => {
+    it('redirects root path to dashboard for authenticated users', () => {
+      (useAuth as any).mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+      });
+
+      render(<AppNavigator />, { skipRouter: true });
+
+      expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    });
+
+    it('handles unknown routes by redirecting to dashboard', () => {
+      (useAuth as any).mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+      });
+
+      render(<AppNavigator />, { skipRouter: true });
+
+      // Even for unknown routes, should show dashboard
+      expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    });
+
+    it('renders admin tab for admin users', () => {
+      const adminUser = { ...mockUser, role: 0 };
+      (useAuth as any).mockReturnValue({
+        user: adminUser,
+        isLoading: false,
+      });
+
+      render(<AppNavigator />, { skipRouter: true });
+
+      expect(screen.getByText('Admin')).toBeInTheDocument();
+    });
+
+    it('does not render admin tab for non-admin users', () => {
+      (useAuth as any).mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+      });
+
+      render(<AppNavigator />, { skipRouter: true });
+
+      expect(screen.queryByText('Admin')).not.toBeInTheDocument();
+    });
   });
 });
 

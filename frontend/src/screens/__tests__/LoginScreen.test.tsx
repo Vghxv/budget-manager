@@ -17,6 +17,7 @@ vi.mock('../../context/AuthContext', async (importOriginal) => {
 // Mock the API
 vi.mock('../../services/api', () => ({
   setAuthToken: vi.fn(),
+  setOnUnauthorized: vi.fn(),
 }));
 
 // Mock window.alert
