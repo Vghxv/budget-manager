@@ -21,6 +21,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: expense-tracker-backend
+    env_file:
+      - .env
     environment:
       SPRING_PROFILES_ACTIVE: docker
       DB_USERNAME: ${DB_USERNAME:-expense_user}
