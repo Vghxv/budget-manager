@@ -17,7 +17,7 @@ RUN chmod +x ./gradlew
 COPY src ./src
 
 # Build the application using gradle wrapper (skip tests for faster build)
-RUN ./gradlew build -x test --no-daemon || ./gradlew build --no-daemon
+RUN ./gradlew build -x test --no-daemon
 
 # Runtime stage
 FROM eclipse-temurin:17-jre-alpine
