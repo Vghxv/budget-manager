@@ -3,6 +3,7 @@ package cz.cvut.fit.expensetracker.service;
 import cz.cvut.fit.expensetracker.dto.RegisterRequest;
 import cz.cvut.fit.expensetracker.dto.UpdateUserRequest;
 import cz.cvut.fit.expensetracker.entity.User;
+import cz.cvut.fit.expensetracker.exception.InvalidCredentialsException;
 import cz.cvut.fit.expensetracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,7 +79,22 @@ class UserServiceTest {
         
         when(userRepository.existsByUsername("testuser")).thenReturn(true);
         
-        assertThrows(IllegalArgumentException.class, () -> userService.register(request));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> userService.register(request));
+        assertEquals("Username already exists", exception.getMessage());
+    }
+    
+    @Test
+    void testRegister_EmailExists() {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("newuser");
+        request.setEmail("test@example.com");
+        request.setPassword("password123");
+        
+        when(userRepository.existsByUsername("newuser")).thenReturn(false);
+        when(userRepository.existsByEmail("test@example.com")).thenReturn(true);
+        
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> userService.register(request));
+        assertEquals("Email already exists", exception.getMessage());
     }
     
     @Test
@@ -98,7 +114,17 @@ class UserServiceTest {
     void testLogin_InvalidCredentials() {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.empty());
         
-        assertThrows(IllegalArgumentException.class, () -> userService.login("testuser", "wrong"));
+        InvalidCredentialsException exception = assertThrows(InvalidCredentialsException.class, () -> userService.login("testuser", "wrong"));
+        assertEquals("Invalid credentials", exception.getMessage());
+    }
+    
+    @Test
+    void testLogin_InvalidPassword() {
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("wrong", "encodedPassword")).thenReturn(false);
+        
+        InvalidCredentialsException exception = assertThrows(InvalidCredentialsException.class, () -> userService.login("testuser", "wrong"));
+        assertEquals("Invalid credentials", exception.getMessage());
     }
     
     @Test

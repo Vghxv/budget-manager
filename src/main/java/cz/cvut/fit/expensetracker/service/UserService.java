@@ -5,6 +5,7 @@ import cz.cvut.fit.expensetracker.dto.RegisterRequest;
 import cz.cvut.fit.expensetracker.dto.UpdateUserRequest;
 import cz.cvut.fit.expensetracker.dto.UserResponse;
 import cz.cvut.fit.expensetracker.entity.User;
+import cz.cvut.fit.expensetracker.exception.InvalidCredentialsException;
 import cz.cvut.fit.expensetracker.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
@@ -43,10 +44,10 @@ public class UserService {
     @Transactional(readOnly = true)
     public LoginResponse login(@NonNull String username, @NonNull String password) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
+                .orElseThrow(() -> new InvalidCredentialsException("Invalid credentials"));
 
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
-            throw new IllegalArgumentException("Invalid credentials");
+            throw new InvalidCredentialsException("Invalid credentials");
         }
 
         String token = jwtService.generateToken(user.getUsername(), user.getId(), user.getRole());

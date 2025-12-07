@@ -23,15 +23,24 @@ vi.mock('../../services/api', () => ({
 // Mock window.alert
 globalThis.alert = vi.fn();
 
+// Mock react-router-dom
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>();
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
+
 describe('LoginScreen', () => {
   const mockLogin = vi.fn();
-  const mockRegister = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockNavigate.mockClear();
     (useAuth as any).mockReturnValue({
       login: mockLogin,
-      register: mockRegister,
       isLoading: false,
       error: null,
     });
@@ -66,31 +75,14 @@ describe('LoginScreen', () => {
     expect(passwordInput.value).toBe('developer123');
   });
 
-  it('toggles to registration form', async () => {
+  it('navigates to registration when register link is clicked', async () => {
     const user = userEvent.setup();
     render(<LoginScreen />);
     
-    const toggleButton = screen.getByText('Need an account? Register');
-    await user.click(toggleButton);
+    const registerLink = screen.getByText('Need an account? Register');
+    await user.click(registerLink);
     
-    expect(screen.getByText('Create your account')).toBeInTheDocument();
-    expect(screen.getByLabelText('Email')).toBeInTheDocument();
-    expect(screen.getByText('Register')).toBeInTheDocument();
-    expect(screen.queryByText('🧑‍💻 Demo Account')).not.toBeInTheDocument();
-  });
-
-  it('toggles back to login form', async () => {
-    const user = userEvent.setup();
-    render(<LoginScreen />);
-    
-    // Switch to registration
-    await user.click(screen.getByText('Need an account? Register'));
-    
-    // Switch back to login
-    await user.click(screen.getByText('Already have an account? Login'));
-    
-    expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(mockNavigate).toHaveBeenCalledWith('/register');
   });
 
   it('calls login when login button is clicked with valid credentials', async () => {
@@ -111,53 +103,10 @@ describe('LoginScreen', () => {
     });
   });
 
-  it('calls register when register button is clicked with valid data', async () => {
-    const user = userEvent.setup();
-    mockRegister.mockResolvedValue({});
-    
-    render(<LoginScreen />);
-    
-    // Switch to registration
-    await user.click(screen.getByText('Need an account? Register'));
-    
-    await user.type(screen.getByLabelText('Username'), 'newuser');
-    await user.type(screen.getByLabelText('Email'), 'newuser@example.com');
-    await user.type(screen.getByLabelText('Password'), 'password123');
-    await user.click(screen.getByText('Register'));
-    
-    await waitFor(() => {
-      expect(mockRegister).toHaveBeenCalledWith({
-        username: 'newuser',
-        email: 'newuser@example.com',
-        password: 'password123',
-      });
-    });
-  });
-
-  it('shows alert when registering without email', async () => {
-    const user = userEvent.setup();
-    const alertSpy = vi.spyOn(window, 'alert');
-    
-    render(<LoginScreen />);
-    
-    // Switch to registration
-    await user.click(screen.getByText('Need an account? Register'));
-    
-    await user.type(screen.getByLabelText('Username'), 'newuser');
-    await user.type(screen.getByLabelText('Password'), 'password123');
-    await user.click(screen.getByText('Register'));
-    
-    await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith('Error: Email is required');
-    });
-    
-    expect(mockRegister).not.toHaveBeenCalled();
-  });
 
   it('displays error message from auth context', () => {
     (useAuth as any).mockReturnValue({
       login: mockLogin,
-      register: mockRegister,
       isLoading: false,
       error: 'Invalid credentials',
     });
@@ -169,7 +118,6 @@ describe('LoginScreen', () => {
   it('shows loading state on button when isLoading is true', () => {
     (useAuth as any).mockReturnValue({
       login: mockLogin,
-      register: mockRegister,
       isLoading: true,
       error: null,
     });
@@ -186,11 +134,13 @@ describe('LoginScreen', () => {
     expect(loginButton).toBeDisabled();
   });
 
-  it('shows alert on login error', async () => {
+  it('displays field errors on login error', async () => {
     const user = userEvent.setup();
-    const alertSpy = vi.spyOn(window, 'alert');
     const error = new Error('Login failed');
-    (error as any).response = { data: { message: 'Invalid credentials' } };
+    (error as any).response = { 
+      status: 401,
+      data: { message: 'Invalid credentials' } 
+    };
     mockLogin.mockRejectedValue(error);
     
     render(<LoginScreen />);
@@ -200,29 +150,7 @@ describe('LoginScreen', () => {
     await user.click(screen.getByText('Login'));
     
     await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith('Error: Invalid credentials');
-    });
-  });
-
-  it('shows alert on registration error', async () => {
-    const user = userEvent.setup();
-    const alertSpy = vi.spyOn(window, 'alert');
-    const error = new Error('Registration failed');
-    (error as any).response = { data: { message: 'Username already exists' } };
-    mockRegister.mockRejectedValue(error);
-    
-    render(<LoginScreen />);
-    
-    // Switch to registration
-    await user.click(screen.getByText('Need an account? Register'));
-    
-    await user.type(screen.getByLabelText('Username'), 'existinguser');
-    await user.type(screen.getByLabelText('Email'), 'existing@example.com');
-    await user.type(screen.getByLabelText('Password'), 'password123');
-    await user.click(screen.getByText('Register'));
-    
-    await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith('Error: Username already exists');
+      expect(screen.getByText('Invalid credentials')).toBeInTheDocument();
     });
   });
 });

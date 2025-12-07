@@ -1,4 +1,5 @@
 export { LoginScreen } from './LoginScreen';
+export { RegistrationScreen } from './RegistrationScreen';
 export { DashboardScreen } from './DashboardScreen';
 export { TransactionsScreen } from './TransactionsScreen';
 export { TagsScreen } from './TagsScreen';

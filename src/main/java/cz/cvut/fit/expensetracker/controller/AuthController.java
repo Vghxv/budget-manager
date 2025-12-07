@@ -9,10 +9,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -28,17 +29,11 @@ public class AuthController {
     })
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody @NonNull LoginRequest request) {
-        try {
-            String username = request.getUsername();
-            String password = request.getPassword();
-            if (username == null || password == null) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-            }
-            LoginResponse response = userService.login(username, password);
-            return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+        // @Valid ensures username and password are not null, but we use Objects.requireNonNull for null safety
+        String username = Objects.requireNonNull(request.getUsername(), "Username cannot be null");
+        String password = Objects.requireNonNull(request.getPassword(), "Password cannot be null");
+        LoginResponse response = userService.login(username, password);
+        return ResponseEntity.ok(response);
     }
 }
 

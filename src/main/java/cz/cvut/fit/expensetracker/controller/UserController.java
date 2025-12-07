@@ -29,12 +29,8 @@ public class UserController {
     })
     @PostMapping
     public ResponseEntity<UserResponse> register(@Valid @RequestBody @NonNull RegisterRequest request) {
-        try {
-            UserResponse response = userService.register(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        }
+        UserResponse response = userService.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(summary = "Get user by ID", description = "Retrieve user profile information by user ID")

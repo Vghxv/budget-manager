@@ -5,12 +5,14 @@ import cz.cvut.fit.expensetracker.dto.UpdateUserRequest;
 import cz.cvut.fit.expensetracker.dto.UserResponse;
 import cz.cvut.fit.expensetracker.service.UserService;
 import cz.cvut.fit.expensetracker.service.JwtService;
+import cz.cvut.fit.expensetracker.exception.GlobalExceptionHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(UserController.class)
 @AutoConfigureMockMvc(addFilters = false)
+@Import(GlobalExceptionHandler.class)
 class UserControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -73,7 +76,91 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Username already exists"));
+    }
+    
+    @Test
+    @SuppressWarnings("null")
+    void testRegister_EmailExists() throws Exception {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("newuser");
+        request.setEmail("existing@example.com");
+        request.setPassword("password123");
+        
+        when(userService.register(any(RegisterRequest.class)))
+                .thenThrow(new IllegalArgumentException("Email already exists"));
+        
+        mockMvc.perform(post("/api/users")
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Email already exists"));
+    }
+    
+    @Test
+    @SuppressWarnings("null")
+    void testRegister_InvalidEmail() throws Exception {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("newuser");
+        request.setEmail("invalid-email");
+        request.setPassword("password123");
+        
+        mockMvc.perform(post("/api/users")
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.email").value("Email must be valid"));
+        
+        verify(userService, never()).register(any(RegisterRequest.class));
+    }
+    
+    @Test
+    @SuppressWarnings("null")
+    void testRegister_ShortPassword() throws Exception {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("newuser");
+        request.setEmail("new@example.com");
+        request.setPassword("12345");
+        
+        mockMvc.perform(post("/api/users")
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.password").value("Password must be at least 6 characters"));
+        
+        verify(userService, never()).register(any(RegisterRequest.class));
+    }
+    
+    @Test
+    @SuppressWarnings("null")
+    void testRegister_ShortUsername() throws Exception {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("ab");
+        request.setEmail("new@example.com");
+        request.setPassword("password123");
+        
+        mockMvc.perform(post("/api/users")
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.username").value("Username must be between 3 and 50 characters"));
+        
+        verify(userService, never()).register(any(RegisterRequest.class));
+    }
+    
+    @Test
+    @SuppressWarnings("null")
+    void testRegister_MissingFields() throws Exception {
+        RegisterRequest request = new RegisterRequest();
+        // All fields are null/empty
+        
+        mockMvc.perform(post("/api/users")
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isBadRequest());
+        
+        verify(userService, never()).register(any(RegisterRequest.class));
     }
     
     @Test

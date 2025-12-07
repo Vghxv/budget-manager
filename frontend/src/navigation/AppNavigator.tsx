@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import {
   LoginScreen,
+  RegistrationScreen,
   DashboardScreen,
   TransactionsScreen,
   TagsScreen,
@@ -167,12 +168,20 @@ export const AppNavigator = () => {
   
   const routes = (
     <Routes>
-      {/* Public route - redirects to dashboard if already logged in */}
+      {/* Public routes - redirects to dashboard if already logged in */}
       <Route
         path="/login"
         element={
           <PublicRoute>
             <LoginScreen />
+          </PublicRoute>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicRoute>
+            <RegistrationScreen />
           </PublicRoute>
         }
       />
