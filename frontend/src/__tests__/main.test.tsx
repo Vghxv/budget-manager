@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
-import * as ReactDOM from 'react-dom/client';
+import ReactDOM from 'react-dom/client';
 import React from 'react';
 
 // Mock ReactDOM.createRoot
@@ -29,7 +29,7 @@ describe('main.tsx', () => {
     mockRoot = {
       render: mockRender,
     };
-    (ReactDOM.default.createRoot as any).mockReturnValue(mockRoot);
+    (ReactDOM.createRoot as any).mockReturnValue(mockRoot);
     
     // Reset DOM
     document.body.innerHTML = '';
@@ -46,7 +46,7 @@ describe('main.tsx', () => {
     // Dynamically import main.tsx to trigger execution
     await import('../main');
     
-    expect(ReactDOM.default.createRoot).toHaveBeenCalledWith(
+    expect(ReactDOM.createRoot).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'root',
       })
