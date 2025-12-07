@@ -240,7 +240,9 @@ public class TransactionService {
             }
 
             // Delete existing tags and create new ones
+            // Use @Modifying with flushAutomatically=true to ensure delete executes before inserts
             transactionTagRepository.deleteByTransactionId(transactionId);
+            
             for (Long tagId : deduplicatedTagIds) {
                 Long nonNullTagId = Objects.requireNonNull(tagId, "Tag ID cannot be null");
                 Tag tag = tagRepository.findById(nonNullTagId)
