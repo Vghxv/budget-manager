@@ -40,7 +40,7 @@ describe('createDefaultTagsForUser', () => {
     await createDefaultTagsForUser(1);
 
     expect(api.tagTemplateApi.getAll).toHaveBeenCalled();
-    expect(api.tagApi.create).toHaveBeenCalledTimes(2);
+    expect(api.tagApi.create).toHaveBeenCalledTimes(3);
   });
 
   it('handles errors gracefully', async () => {
@@ -69,7 +69,7 @@ describe('createDefaultTagsForUser', () => {
 
     await createDefaultTagsForUser(1);
 
-    expect(api.tagApi.create).toHaveBeenCalledTimes(8);
+    expect(api.tagApi.create).toHaveBeenCalledTimes(9);
   });
 
   it('handles API errors without throwing', async () => {
