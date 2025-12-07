@@ -14,6 +14,7 @@ export const TransactionsScreen: React.FC = () => {
   const [isCreateModalVisible, setCreateModalVisible] = useState(false);
   const [isEditModalVisible, setEditModalVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [originalFormData, setOriginalFormData] = useState<TransactionFormState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedTagFilters, setSelectedTagFilters] = useState<number[]>([]);
   const [selectedSourceFilters, setSelectedSourceFilters] = useState<number[]>([]);
@@ -133,25 +134,28 @@ export const TransactionsScreen: React.FC = () => {
       return;
     }
     setSelectedTransaction(transaction);
-    resetForm({
-      title: transaction.title,
+    const initialFormData = {
+      title: transaction.title || '',
       description: transaction.description || '',
       amount: transaction.amount.toString(),
       date: transaction.date ? transaction.date.substring(0, 10) : new Date().toISOString().split('T')[0],
       type: transaction.type,
       tagIds: transaction.tagIds || [],
       sourceId: String(transaction.sourceId),
-    });
+    };
+    setOriginalFormData(initialFormData);
+    resetForm(initialFormData);
     setEditModalVisible(true);
   };
 
   const closeEditModal = () => {
     setEditModalVisible(false);
     setSelectedTransaction(null);
+    setOriginalFormData(null);
   };
 
   const validateForm = () => {
-    if (!formData.title || !formData.title.trim()) {
+    if (!formData.title || (typeof formData.title === 'string' && !formData.title.trim())) {
       window.alert('Validation Error: Title is required.');
       return false;
     }
@@ -181,8 +185,8 @@ export const TransactionsScreen: React.FC = () => {
     try {
       setSubmitting(true);
       const newTransaction = await transactionApi.create({
-        title: formData.title.trim(),
-        description: formData.description.trim(),
+        title: (formData.title || '').trim(),
+        description: (formData.description || '').trim(),
         amount: Number(formData.amount),
         date: formData.date,
         type: formData.type,
@@ -196,29 +200,86 @@ export const TransactionsScreen: React.FC = () => {
       };
       setTransactions(prev => [normalizedTransaction, ...prev]);
       closeCreateModal();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating transaction:', error);
-      window.alert('Error: Failed to create transaction');
+      // Extract detailed error message from backend
+      let errorMessage = 'Error: Failed to create transaction';
+      if (error?.response?.data) {
+        const errorData = error.response.data;
+        // Handle validation errors (field-specific)
+        if (errorData.title) {
+          errorMessage = `Validation Error: ${errorData.title}`;
+        } else if (errorData.message) {
+          errorMessage = `Error: ${errorData.message}`;
+        } else if (typeof errorData === 'object') {
+          // Multiple validation errors
+          const fieldErrors = Object.entries(errorData)
+            .map(([field, msg]) => `${field}: ${msg}`)
+            .join(', ');
+          errorMessage = `Validation Error: ${fieldErrors}`;
+        }
+      } else if (error?.message) {
+        errorMessage = `Error: ${error.message}`;
+      }
+      window.alert(errorMessage);
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleUpdate = async () => {
-    if (!selectedTransaction) return;
+    if (!selectedTransaction || !originalFormData) return;
     if (!validateForm()) return;
 
     try {
       setSubmitting(true);
-      const updatedTransaction = await transactionApi.update(selectedTransaction.id, {
-        title: formData.title.trim(),
-        description: formData.description.trim(),
-        amount: Number(formData.amount),
-        date: formData.date,
-        type: formData.type,
-        tagIds: formData.tagIds,
-        sourceId: Number(formData.sourceId),
-      });
+      
+      // Build update payload with only changed fields
+      const updatePayload: Partial<{
+        title: string;
+        description: string;
+        amount: number;
+        date: string;
+        tagIds: number[];
+        sourceId: number;
+      }> = {};
+
+      // Compare and add only changed fields
+      if (formData.title.trim() !== originalFormData.title.trim()) {
+        updatePayload.title = formData.title.trim();
+      }
+      
+      if (formData.description.trim() !== (originalFormData.description || '').trim()) {
+        updatePayload.description = formData.description.trim();
+      }
+      
+      if (Number(formData.amount) !== Number(originalFormData.amount)) {
+        updatePayload.amount = Number(formData.amount);
+      }
+      
+      if (formData.date !== originalFormData.date) {
+        updatePayload.date = formData.date;
+      }
+      
+      // Compare tagIds arrays
+      const currentTagIds = [...(formData.tagIds || [])].sort();
+      const originalTagIds = [...(originalFormData.tagIds || [])].sort();
+      if (JSON.stringify(currentTagIds) !== JSON.stringify(originalTagIds)) {
+        updatePayload.tagIds = formData.tagIds;
+      }
+      
+      if (Number(formData.sourceId) !== Number(originalFormData.sourceId)) {
+        updatePayload.sourceId = Number(formData.sourceId);
+      }
+
+      // Only make API call if there are changes
+      if (Object.keys(updatePayload).length === 0) {
+        window.alert('No changes detected.');
+        closeEditModal();
+        return;
+      }
+
+      const updatedTransaction = await transactionApi.update(selectedTransaction.id, updatePayload);
       // Normalize the updated transaction to ensure tagIds is always an array
       const normalizedUpdatedTransaction = {
         ...updatedTransaction,
@@ -230,9 +291,28 @@ export const TransactionsScreen: React.FC = () => {
         )
       );
       closeEditModal();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating transaction:', error);
-      window.alert('Error: Failed to update transaction');
+      // Extract detailed error message from backend
+      let errorMessage = 'Error: Failed to update transaction';
+      if (error?.response?.data) {
+        const errorData = error.response.data;
+        // Handle validation errors (field-specific)
+        if (errorData.title) {
+          errorMessage = `Validation Error: ${errorData.title}`;
+        } else if (errorData.message) {
+          errorMessage = `Error: ${errorData.message}`;
+        } else if (typeof errorData === 'object') {
+          // Multiple validation errors
+          const fieldErrors = Object.entries(errorData)
+            .map(([field, msg]) => `${field}: ${msg}`)
+            .join(', ');
+          errorMessage = `Validation Error: ${fieldErrors}`;
+        }
+      } else if (error?.message) {
+        errorMessage = `Error: ${error.message}`;
+      }
+      window.alert(errorMessage);
     } finally {
       setSubmitting(false);
     }
@@ -266,7 +346,8 @@ export const TransactionsScreen: React.FC = () => {
     title: string,
     visible: boolean,
     onClose: () => void,
-    onSubmit: () => void
+    onSubmit: () => void,
+    isEditMode: boolean = false
   ) => {
     if (!visible) return null;
 
@@ -314,11 +395,17 @@ export const TransactionsScreen: React.FC = () => {
                 onChange={(e) =>
                   setFormData(prev => ({ ...prev, type: e.target.value as 'EXPENSE' | 'INCOME' }))
                 }
-                className="w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                disabled={isEditMode}
+                className={`w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                  isEditMode ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'
+                }`}
               >
                 <option value="EXPENSE">Expense</option>
                 <option value="INCOME">Income</option>
               </select>
+              {isEditMode && (
+                <p className="text-xs text-gray-500 mt-1">Transaction type cannot be changed</p>
+              )}
             </div>
 
             <div className="mb-4">
@@ -682,8 +769,8 @@ export const TransactionsScreen: React.FC = () => {
           })
         )}
       </div>
-      {renderFormModal('Add Transaction', isCreateModalVisible, closeCreateModal, handleCreate)}
-      {renderFormModal('Update Transaction', isEditModalVisible, closeEditModal, handleUpdate)}
+      {renderFormModal('Add Transaction', isCreateModalVisible, closeCreateModal, handleCreate, false)}
+      {renderFormModal('Update Transaction', isEditModalVisible, closeEditModal, handleUpdate, true)}
     </div>
   );
 };

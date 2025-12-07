@@ -2,6 +2,7 @@ package cz.cvut.fit.expensetracker.controller;
 
 import cz.cvut.fit.expensetracker.dto.TransactionRequest;
 import cz.cvut.fit.expensetracker.dto.TransactionResponse;
+import cz.cvut.fit.expensetracker.dto.TransactionUpdateRequest;
 import cz.cvut.fit.expensetracker.service.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -67,17 +68,18 @@ public class TransactionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
     }
 
-    @Operation(summary = "Update a transaction", description = "Update an existing transaction's details")
+    @Operation(summary = "Update a transaction", description = "Partially update an existing transaction's details. Only provided fields will be updated. Type cannot be changed.")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Transaction successfully updated"),
-        @ApiResponse(responseCode = "404", description = "Transaction not found")
+        @ApiResponse(responseCode = "404", description = "Transaction not found"),
+        @ApiResponse(responseCode = "400", description = "Invalid input data")
     })
     @PutMapping("/{id}")
     public ResponseEntity<TransactionResponse> updateTransaction(
             @CurrentUser @NonNull Long userId,
             @PathVariable @NonNull Long id,
-            @Valid @RequestBody @NonNull TransactionRequest request) {
-        TransactionResponse transaction = transactionService.updateTransaction(userId, id, request);
+            @Valid @RequestBody @NonNull TransactionUpdateRequest request) {
+        TransactionResponse transaction = transactionService.updateTransactionPartial(userId, id, request);
         return ResponseEntity.ok(transaction);
     }
 

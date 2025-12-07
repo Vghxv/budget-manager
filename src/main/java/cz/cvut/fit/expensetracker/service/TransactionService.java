@@ -2,6 +2,7 @@ package cz.cvut.fit.expensetracker.service;
 
 import cz.cvut.fit.expensetracker.dto.TransactionRequest;
 import cz.cvut.fit.expensetracker.dto.TransactionResponse;
+import cz.cvut.fit.expensetracker.dto.TransactionUpdateRequest;
 import cz.cvut.fit.expensetracker.entity.*;
 import cz.cvut.fit.expensetracker.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -155,6 +156,88 @@ public class TransactionService {
             transactionTag.setTransaction(transaction);
             transactionTag.setTag(tag);
             transactionTagRepository.save(transactionTag);
+        }
+
+        transaction = transactionRepository.save(transaction);
+        return toResponse(transaction);
+    }
+
+    @Transactional
+    public TransactionResponse updateTransactionPartial(@NonNull Long userId, @NonNull Long transactionId, @NonNull TransactionUpdateRequest request) {
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new IllegalArgumentException("Transaction not found"));
+
+        if (!Objects.equals(transaction.getUser().getId(), userId)) {
+            throw new IllegalArgumentException("Transaction not found");
+        }
+
+        // Store original type to prevent changes
+        Transaction.TransactionType originalType = transaction.getType();
+
+        // Only update fields that are provided (not null)
+        if (request.getSourceId() != null) {
+            Source source = sourceRepository.findById(request.getSourceId())
+                    .orElseThrow(() -> new IllegalArgumentException("Source not found"));
+
+            if (!Objects.equals(source.getUser().getId(), userId)) {
+                throw new IllegalArgumentException("Source not found");
+            }
+            transaction.setSource(source);
+        }
+
+        if (request.getAmount() != null) {
+            transaction.setAmount(request.getAmount());
+        }
+
+        if (request.getTitle() != null) {
+            String trimmedTitle = request.getTitle().trim();
+            if (!trimmedTitle.isEmpty()) {
+                transaction.setTitle(trimmedTitle);
+            } else {
+                throw new IllegalArgumentException("Title cannot be empty");
+            }
+        }
+
+        if (request.getDescription() != null) {
+            transaction.setDescription(request.getDescription().trim());
+        }
+
+        if (request.getDate() != null) {
+            transaction.setDate(request.getDate());
+        }
+
+        // Update tags only if provided
+        if (request.getTagIds() != null) {
+            // Validate that all tags belong to the same type as the transaction
+            for (Long tagId : request.getTagIds()) {
+                if (tagId == null) {
+                    throw new IllegalArgumentException("Tag ID cannot be null");
+                }
+                Tag tag = tagRepository.findById(tagId)
+                        .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + tagId));
+
+                if (!Objects.equals(tag.getUser().getId(), userId)) {
+                    throw new IllegalArgumentException("Tag not found: " + tagId);
+                }
+
+                // Ensure tag type matches transaction type
+                if ((tag.getType() == Tag.TagType.EXPENSE && originalType != Transaction.TransactionType.EXPENSE) ||
+                    (tag.getType() == Tag.TagType.INCOME && originalType != Transaction.TransactionType.INCOME)) {
+                    throw new IllegalArgumentException("Cannot assign a tag of type " + tag.getType() + " to a transaction of type " + originalType);
+                }
+            }
+
+            // Delete existing tags and create new ones
+            transactionTagRepository.deleteByTransactionId(transactionId);
+            for (Long tagId : request.getTagIds()) {
+                Tag tag = tagRepository.findById(tagId)
+                        .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + tagId));
+
+                TransactionTag transactionTag = new TransactionTag();
+                transactionTag.setTransaction(transaction);
+                transactionTag.setTag(tag);
+                transactionTagRepository.save(transactionTag);
+            }
         }
 
         transaction = transactionRepository.save(transaction);
