@@ -72,7 +72,7 @@ The application manages personal finances with user accounts, spending tags, fin
 
 - `users` - User accounts (id, username, email, password_hash, created_at)
 - `tags` - User-owned spending tags (id, user_id, name, type [EXPENSE/INCOME], color, icon, created_at)
-- `transactions` - Financial transactions (id, user_id, source_id, amount, description, date, type)
+- `transactions` - Financial transactions (id, user_id, source_id, amount, title, description, date, type)
 - `sources` - Money sources (id, user_id, name, icon, color, created_at)
 - `transaction_tags` - M:N junction table (transaction_id, tag_id) for multi-tag support
 - `user_favorite_tags` - M:N junction table (user_id, tag_id, added_at) for favorite tags
@@ -98,7 +98,7 @@ ORDER BY SUM(tr.amount) DESC
 ### REST API Endpoints
 
 #### User Operations
-- `GET /api/users` - Get all users (admin)
+- `GET /api/admin/users` - Get all users (admin)
 - `GET /api/users/{id}` - Get user by ID
 - `POST /api/users` - Create new user
 - `PUT /api/users/{id}` - Update user profile
@@ -551,7 +551,7 @@ Web-only React application built with Vite:
    - Identify which sources are most used
    - Calculate average transaction amount per source
    - Generate spending breakdown visualizations by tag
-8. `POST /api/reports/monthly-spending?userId={userId}&month={current}` - Detailed report
+8. `GET /api/reports/monthly-spending?userId={userId}&month={current}` - Detailed report
 9. `GET /api/reports/spending-by-source?userId={userId}&month={current}` - Source-based breakdown
 10. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Trend visualization
 
