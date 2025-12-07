@@ -2,6 +2,7 @@ package cz.cvut.fit.expensetracker.controller;
 
 import cz.cvut.fit.expensetracker.dto.TransactionRequest;
 import cz.cvut.fit.expensetracker.dto.TransactionResponse;
+import cz.cvut.fit.expensetracker.dto.TransactionUpdateRequest;
 import cz.cvut.fit.expensetracker.entity.Transaction;
 import cz.cvut.fit.expensetracker.service.TransactionService;
 import cz.cvut.fit.expensetracker.service.JwtService;
@@ -143,19 +144,18 @@ class TransactionControllerTest {
     @Test
     @SuppressWarnings("null")
     void testUpdateTransaction_Success() throws Exception {
-        TransactionRequest request = new TransactionRequest();
+        TransactionUpdateRequest request = new TransactionUpdateRequest();
         request.setSourceId(1L);
         request.setTagIds(Arrays.asList(1L));
         request.setAmount(new BigDecimal("55.00"));
         request.setTitle("Updated");
         request.setDescription("Updated description");
         request.setDate(LocalDate.now());
-        request.setType(Transaction.TransactionType.EXPENSE);
         
         TransactionResponse response = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
                 new BigDecimal("55.00"), "Updated", "Description", LocalDate.now(), Transaction.TransactionType.EXPENSE);
         
-        when(transactionService.updateTransaction(eq(1L), eq(1L), any(TransactionRequest.class)))
+        when(transactionService.updateTransactionPartial(eq(1L), eq(1L), any(TransactionUpdateRequest.class)))
                 .thenReturn(response);
         
         mockMvc.perform(put("/api/transactions/1")

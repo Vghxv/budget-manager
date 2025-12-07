@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.stream.Collectors;
 
 @Service
@@ -176,7 +178,11 @@ public class TransactionService {
 
         // Only update fields that are provided (not null)
         if (request.getSourceId() != null) {
-            Source source = sourceRepository.findById(request.getSourceId())
+            Long sourceId = request.getSourceId();
+            if (sourceId == null) {
+                throw new IllegalArgumentException("Source ID is required");
+            }
+            Source source = sourceRepository.findById(sourceId)
                     .orElseThrow(() -> new IllegalArgumentException("Source not found"));
 
             if (!Objects.equals(source.getUser().getId(), userId)) {
@@ -208,8 +214,14 @@ public class TransactionService {
 
         // Update tags only if provided
         if (request.getTagIds() != null) {
+            // Remove duplicates and nulls while preserving order
+            Set<Long> uniqueTagIds = new LinkedHashSet<>(request.getTagIds());
+            List<Long> deduplicatedTagIds = uniqueTagIds.stream()
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+            
             // Validate that all tags belong to the same type as the transaction
-            for (Long tagId : request.getTagIds()) {
+            for (Long tagId : deduplicatedTagIds) {
                 if (tagId == null) {
                     throw new IllegalArgumentException("Tag ID cannot be null");
                 }
@@ -229,9 +241,10 @@ public class TransactionService {
 
             // Delete existing tags and create new ones
             transactionTagRepository.deleteByTransactionId(transactionId);
-            for (Long tagId : request.getTagIds()) {
-                Tag tag = tagRepository.findById(tagId)
-                        .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + tagId));
+            for (Long tagId : deduplicatedTagIds) {
+                Long nonNullTagId = Objects.requireNonNull(tagId, "Tag ID cannot be null");
+                Tag tag = tagRepository.findById(nonNullTagId)
+                        .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + nonNullTagId));
 
                 TransactionTag transactionTag = new TransactionTag();
                 transactionTag.setTransaction(transaction);
