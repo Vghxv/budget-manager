@@ -1,22 +1,20 @@
-# Multi-stage build for Spring Boot application
+# BUILD STAGE
 FROM gradle:8.5-jdk17 AS build
 WORKDIR /app
 
-# Copy Gradle wrapper files
+# Copy Gradle files
 COPY gradle ./gradle
 COPY gradlew ./
-COPY gradlew.bat ./
-
-# Copy Gradle configuration files
 COPY build.gradle settings.gradle gradle.properties ./
 
 # Make gradlew executable
 RUN chmod +x ./gradlew
+RUN ./gradlew dependencies --no-daemon
 
 # Copy source code
 COPY src ./src
 
-# Build the application using gradle wrapper (skip tests for faster build)
+# Build the application
 RUN ./gradlew build -x test --no-daemon
 
 # Runtime stage
