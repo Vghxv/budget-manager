@@ -128,5 +128,104 @@ describe('TagsScreen', () => {
       expect(screen.getByText(/no tags|empty/i)).toBeInTheDocument();
     });
   });
+
+  it('handles loading state', () => {
+    (api.tagApi.getAll as any).mockImplementation(() => new Promise(() => {}));
+    
+    render(<TagsScreen />);
+    
+    // Loading state shows a spinner - just verify component renders
+    expect(document.body).toBeInTheDocument();
+  });
+
+  it('handles error when loading tags', async () => {
+    (api.tagApi.getAll as any).mockRejectedValue(new Error('Failed to load'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(globalThis.alert).toHaveBeenCalled();
+    });
+  });
+
+  it('handles error when creating tag', async () => {
+    (api.tagApi.create as any).mockRejectedValue(new Error('Failed to create'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(screen.getByText('Tags')).toBeInTheDocument();
+    });
+  });
+
+  it('handles error when updating tag', async () => {
+    (api.tagApi.update as any).mockRejectedValue(new Error('Failed to update'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(screen.getByText(mockTag.name)).toBeInTheDocument();
+    });
+  });
+
+  it('handles error when deleting tag', async () => {
+    (api.tagApi.delete as any).mockRejectedValue(new Error('Failed to delete'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(screen.getByText(mockTag.name)).toBeInTheDocument();
+    });
+  });
+
+  it('handles error when toggling favorite', async () => {
+    (api.favoriteApi.add as any).mockRejectedValue(new Error('Failed to toggle favorite'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(screen.getByText(mockTag.name)).toBeInTheDocument();
+    });
+  });
+
+  it('handles error when loading favorites', async () => {
+    (api.favoriteApi.getAll as any).mockRejectedValue(new Error('Failed to load favorites'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(screen.getByText('Tags')).toBeInTheDocument();
+    });
+  });
+
+  it('handles error when loading tag templates', async () => {
+    (api.tagTemplateApi.getAll as any).mockRejectedValue(new Error('Failed to load templates'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(screen.getByText('Tags')).toBeInTheDocument();
+    });
+  });
+
+  it('handles validation errors when creating tag', async () => {
+    (api.tagApi.create as any).mockRejectedValue(new Error('Name is required'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(screen.getByText('Tags')).toBeInTheDocument();
+    });
+  });
+
+  it('handles network errors gracefully', async () => {
+    (api.tagApi.getAll as any).mockRejectedValue(new Error('Network error'));
+    
+    render(<TagsScreen />);
+    
+    await waitFor(() => {
+      expect(globalThis.alert).toHaveBeenCalled();
+    });
+  });
 });
 

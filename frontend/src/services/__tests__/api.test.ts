@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { server } from '../../test/server';
 import { http, HttpResponse } from 'msw';
-import { userApi, tagApi, transactionApi, sourceApi, favoriteApi, reportsApi, setAuthToken, setOnUnauthorized } from '../api';
+import { userApi, tagApi, tagTemplateApi, transactionApi, sourceApi, favoriteApi, reportsApi, adminApi, setAuthToken, setOnUnauthorized } from '../api';
 import { mockUser, mockTag, mockTransaction, mockSource } from '../../test/mocks';
 
 describe('API Services', () => {
@@ -59,6 +59,11 @@ describe('API Services', () => {
       expect(Array.isArray(result)).toBe(true);
     });
 
+    it('gets tag by id', async () => {
+      const result = await tagApi.getById(1, 1);
+      expect(result.id).toBe(1);
+    });
+
     it('creates tag', async () => {
       const result = await tagApi.create(1, {
         name: 'New Tag',
@@ -81,10 +86,47 @@ describe('API Services', () => {
     });
   });
 
+  describe('tagTemplateApi', () => {
+    it('gets all tag templates', async () => {
+      const result = await tagTemplateApi.getAll();
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets tag templates by type', async () => {
+      const result = await tagTemplateApi.getByType('EXPENSE');
+      expect(Array.isArray(result)).toBe(true);
+      result.forEach(template => {
+        expect(template.type).toBe('EXPENSE');
+      });
+    });
+
+    it('gets tag templates by INCOME type', async () => {
+      const result = await tagTemplateApi.getByType('INCOME');
+      expect(Array.isArray(result)).toBe(true);
+      result.forEach(template => {
+        expect(template.type).toBe('INCOME');
+      });
+    });
+  });
+
   describe('transactionApi', () => {
     it('gets all transactions', async () => {
       const result = await transactionApi.getAll(1);
       expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets all transactions with filters', async () => {
+      const result = await transactionApi.getAll(1, {
+        startDate: '2024-01-01',
+        endDate: '2024-12-31',
+        tagIds: [1, 2],
+      });
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets transaction by id', async () => {
+      const result = await transactionApi.getById(1);
+      expect(result.id).toBe(1);
     });
 
     it('creates transaction', async () => {
@@ -116,6 +158,11 @@ describe('API Services', () => {
     it('gets all sources', async () => {
       const result = await sourceApi.getAll(1);
       expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets source by id', async () => {
+      const result = await sourceApi.getById(1);
+      expect(result.id).toBe(1);
     });
 
     it('creates source', async () => {
@@ -169,6 +216,112 @@ describe('API Services', () => {
     it('gets spending trends', async () => {
       const result = await reportsApi.getSpendingTrends(1, 6);
       expect(Array.isArray(result)).toBe(true);
+    });
+  });
+
+  describe('adminApi', () => {
+    beforeEach(() => {
+      // Use admin token (user with role 0, id: 0)
+      setAuthToken('mock_token_0_1234567890');
+    });
+
+    it('gets all users', async () => {
+      const result = await adminApi.getAllUsers();
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets user by id', async () => {
+      const result = await adminApi.getUserById(1);
+      expect(result.id).toBe(1);
+    });
+
+    it('updates user', async () => {
+      const result = await adminApi.updateUser(1, {
+        username: 'updateduser',
+      });
+      expect(result.username).toBe('updateduser');
+    });
+
+    it('updates user role', async () => {
+      const result = await adminApi.updateUserRole(1, 0);
+      expect(result).toBeDefined();
+    });
+
+    it('deletes user', async () => {
+      await expect(adminApi.deleteUser(1)).resolves.not.toThrow();
+    });
+
+    it('gets all tags', async () => {
+      const result = await adminApi.getAllTags();
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets tag by id', async () => {
+      const result = await adminApi.getTagById(1);
+      expect(result.id).toBe(1);
+    });
+
+    it('updates tag', async () => {
+      const result = await adminApi.updateTag(1, {
+        name: 'Updated Tag',
+      });
+      expect(result.name).toBe('Updated Tag');
+    });
+
+    it('deletes tag', async () => {
+      await expect(adminApi.deleteTag(1)).resolves.not.toThrow();
+    });
+
+    it('gets all sources', async () => {
+      const result = await adminApi.getAllSources();
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets source by id', async () => {
+      const result = await adminApi.getSourceById(1);
+      expect(result.id).toBe(1);
+    });
+
+    it('updates source', async () => {
+      const result = await adminApi.updateSource(1, {
+        name: 'Updated Source',
+      });
+      expect(result.name).toBe('Updated Source');
+    });
+
+    it('deletes source', async () => {
+      await expect(adminApi.deleteSource(1)).resolves.not.toThrow();
+    });
+
+    it('gets all transactions', async () => {
+      const result = await adminApi.getAllTransactions();
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('gets transaction by id', async () => {
+      const result = await adminApi.getTransactionById(1);
+      expect(result.id).toBe(1);
+    });
+
+    it('updates transaction', async () => {
+      const result = await adminApi.updateTransaction(1, {
+        title: 'Updated Transaction',
+      });
+      expect(result.title).toBe('Updated Transaction');
+    });
+
+    it('deletes transaction', async () => {
+      await expect(adminApi.deleteTransaction(1)).resolves.not.toThrow();
+    });
+  });
+
+  describe('setAuthToken', () => {
+    it('sets auth token', () => {
+      expect(() => setAuthToken('test_token')).not.toThrow();
+    });
+
+    it('clears auth token when set to null', () => {
+      expect(() => setAuthToken(null)).not.toThrow();
     });
   });
 

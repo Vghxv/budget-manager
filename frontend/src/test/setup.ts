@@ -47,12 +47,26 @@ vi.mock('axios', async () => {
   // Helper to make HTTP requests using fetch (MSW can intercept)
   const makeRequest = async (method: string, url: string, config: any = {}) => {
     let fullUrl = config.baseURL ? `${config.baseURL}${url}` : url;
-    const headers = new Headers(config.headers || {});
+    const headers = new Headers();
     
-    // Add common headers from defaults
+    // Add common headers from defaults (merge with any existing headers)
     if (config.headers?.common) {
       Object.entries(config.headers.common).forEach(([key, value]) => {
         if (value) {
+          headers.set(key, value as string);
+        }
+      });
+    }
+    
+    // Also check for Authorization header directly in config (for backwards compatibility)
+    if (config.headers?.Authorization) {
+      headers.set('Authorization', config.headers.Authorization);
+    }
+    
+    // Add any other direct headers from config.headers (but not common)
+    if (config.headers) {
+      Object.entries(config.headers).forEach(([key, value]) => {
+        if (key !== 'common' && key !== 'Authorization' && value) {
           headers.set(key, value as string);
         }
       });
@@ -74,7 +88,7 @@ vi.mock('axios', async () => {
       headers,
     };
 
-    if (config.data && (method !== 'GET' && method !== 'DELETE')) {
+    if (config.data !== undefined && config.data !== null && (method !== 'GET' && method !== 'DELETE')) {
       if (!headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
       }
@@ -126,6 +140,26 @@ vi.mock('axios', async () => {
       baseURL: config.baseURL || '',
     };
 
+    // Helper to merge configs properly, especially headers
+    const mergeConfig = (baseConfig: any, requestConfig: any = {}) => {
+      const merged = { ...baseConfig, ...requestConfig };
+      // Properly merge headers - always preserve baseConfig headers structure
+      merged.headers = {
+        ...baseConfig.headers,
+        ...(requestConfig.headers || {}),
+        // Merge common headers - this is critical for Authorization
+        common: {
+          ...(baseConfig.headers?.common || {}),
+          ...(requestConfig.headers?.common || {}),
+        },
+      };
+      // Preserve data if it exists in requestConfig
+      if (requestConfig.data !== undefined) {
+        merged.data = requestConfig.data;
+      }
+      return merged;
+    };
+
     const instance = {
       defaults,
       interceptors: {
@@ -133,15 +167,15 @@ vi.mock('axios', async () => {
         response: new SerializableInterceptorManager(),
       },
       get: (url: string, requestConfig?: any) => 
-        makeRequest('GET', url, { ...defaults, ...requestConfig }),
+        makeRequest('GET', url, mergeConfig(instance.defaults, requestConfig)),
       post: (url: string, data?: any, requestConfig?: any) => 
-        makeRequest('POST', url, { ...defaults, data, ...requestConfig }),
+        makeRequest('POST', url, mergeConfig(instance.defaults, { ...requestConfig, data })),
       put: (url: string, data?: any, requestConfig?: any) => 
-        makeRequest('PUT', url, { ...defaults, data, ...requestConfig }),
+        makeRequest('PUT', url, mergeConfig(instance.defaults, { ...requestConfig, data })),
       delete: (url: string, requestConfig?: any) => 
-        makeRequest('DELETE', url, { ...defaults, ...requestConfig }),
+        makeRequest('DELETE', url, mergeConfig(instance.defaults, requestConfig)),
       patch: (url: string, data?: any, requestConfig?: any) => 
-        makeRequest('PATCH', url, { ...defaults, data, ...requestConfig }),
+        makeRequest('PATCH', url, mergeConfig(instance.defaults, { ...requestConfig, data })),
     };
 
     return instance;
