@@ -2,6 +2,7 @@ package cz.cvut.fit.expensetracker.service;
 
 import cz.cvut.fit.expensetracker.dto.*;
 import cz.cvut.fit.expensetracker.entity.*;
+import cz.cvut.fit.expensetracker.entity.UserRole;
 import cz.cvut.fit.expensetracker.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
@@ -60,7 +61,7 @@ public class AdminService {
     public UserResponse updateUserRole(@NonNull Long userId, @NonNull Integer role) {
         User user = Objects.requireNonNull(userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found")));
-        user.setRole(role);
+        user.setRole(UserRole.fromValue(role));
         user = userRepository.save(user);
         return toUserResponse(user);
     }
@@ -202,7 +203,7 @@ public class AdminService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getCreatedAt(),
-                user.getRole()
+                user.getRole().getValue()
         );
     }
 

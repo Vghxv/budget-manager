@@ -1,6 +1,7 @@
 package cz.cvut.fit.expensetracker.controller;
 
 import cz.cvut.fit.expensetracker.dto.*;
+import cz.cvut.fit.expensetracker.entity.UserRole;
 import cz.cvut.fit.expensetracker.security.UserPrincipal;
 import cz.cvut.fit.expensetracker.service.AdminService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,7 +31,7 @@ public class AdminController {
             throw new AccessDeniedException("Authentication required");
         }
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-        if (userPrincipal.getRole() == null || userPrincipal.getRole() != 0) {
+        if (userPrincipal.getRole() == null || userPrincipal.getRole() != UserRole.ADMINISTRATOR.getValue()) {
             throw new AccessDeniedException("Admin access required");
         }
     }

@@ -2,6 +2,7 @@ package cz.cvut.fit.expensetracker.service;
 
 import cz.cvut.fit.expensetracker.dto.*;
 import cz.cvut.fit.expensetracker.entity.*;
+import cz.cvut.fit.expensetracker.entity.UserRole;
 import cz.cvut.fit.expensetracker.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class AdminServiceTest {
         testUser.setId(1L);
         testUser.setUsername("testuser");
         testUser.setEmail("test@example.com");
-        testUser.setRole(2);
+        testUser.setRole(UserRole.USER);
         
         testTag = new Tag();
         testTag.setId(1L);
@@ -109,7 +110,7 @@ class AdminServiceTest {
         
         assertNotNull(result);
         assertEquals("testuser", result.getUsername());
-        assertEquals(2, result.getRole());
+        assertEquals(UserRole.USER.getValue(), result.getRole());
     }
     
     @Test
@@ -134,7 +135,7 @@ class AdminServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenReturn(Objects.requireNonNull(testUser));
         
-        UserResponse result = adminService.updateUserRole(1L, 0);
+        UserResponse result = adminService.updateUserRole(1L, UserRole.ADMINISTRATOR.getValue());
         
         assertNotNull(result);
         verify(userRepository).save(any(User.class));
