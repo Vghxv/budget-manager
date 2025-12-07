@@ -1,0 +1,13 @@
+# Files to ignore
+.env
+
+# Directories to ignore
+.expo/
+.gradle/
+.vscode/
+.cursor/
+build/
+bin/
+node_modules/
+frontend/dist/
+.tmp

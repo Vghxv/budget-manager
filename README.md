@@ -1,20 +1,38 @@
-# Personal Budget Manager
+# Personal Expense Tracker
 
 ## Project Description
 
-A cross-platform budgeting application that helps users track their income and expenses, categorize transactions, set budget limits for different spending categories, and generate spending reports. The application allows multiple users to manage their personal finances independently while sharing category definitions across the system
+A cross-platform expense tracking application that helps users record their income and expenses, categorize transactions, analyze spending patterns, and generate spending reports.
+
 ---
 
-## Server Application
+## Technology Stack
 
-### Technology Stack
-
+### Server
 - **Language:** Java 17
 - **Framework:** Spring Boot 3.2.0
 - **Build Tool:** Gradle 8.5
 - **Database:** PostgreSQL 15
 - **ORM:** Hibernate/JPA
 - **API Documentation:** SpringDoc OpenAPI (Swagger UI)
+
+### Client
+- **Language:** JavaScript/TypeScript (ES6+)
+- **Framework:** React 19
+- **Build Tool:** Vite
+- **UI Library:** Tailwind CSS
+- **HTTP Client:** Axios
+- **Routing:** React Router
+- **Icons:** React Icons
+- **Platform:** Web
+
+### Development Environment
+- **Primary:** Arch Linux
+- **Database:** PostgreSQL 15
+
+---
+
+## Server Application
 
 ### Architecture
 
@@ -26,32 +44,23 @@ Three-layer architecture:
 
 ### Domain Model
 
-The application manages personal budgets with user accounts, spending categories, financial transactions, and individual line items within transactions.
+The application manages personal finances with user accounts, spending tags, financial transactions, and money sources for tracking transaction origins.
 
 #### Entities
 
 1. **User** - Represents a user account with authentication credentials and profile information
-2. **Category** - Spending/income categories (e.g., "Groceries", "Salary", "Entertainment", "Mixed")
-3. **Transaction** - Financial transactions (expenses or income) that can contain multiple line items
-4. **TransactionItem** - Individual items/purchases within a transaction (e.g., specific products bought in a shopping trip)
-5. **Budget** - Budget limits set by users for specific categories and time periods
+2. **Tag** - User-owned spending/income tags (e.g., "Groceries", "Salary", "Entertainment") for categorizing transactions
+3. **Transaction** - Financial transactions (expenses or income) associated with a money source and multiple tags
+4. **Source** - Money sources (e.g., "Bank Debit Card", "Credit Card", "Cash") used to track the origin of transactions
 
 #### Entity Relationships
 
-- **User** ↔ **Transaction**: 1:N (one user has many transactions)
-- **User** ↔ **Budget**: 1:N (one user has many budget limits)
-- **Category** ↔ **Transaction**: 1:N (one category has many transactions)
-- **Category** ↔ **TransactionItem**: 1:N (one category has many transaction items)
-- **Transaction** ↔ **TransactionItem**: 1:N (one transaction has many items)
-- **Category** ↔ **Budget**: 1:N (one category has many budget limits)
-- **User** ↔ **Category**: **M:N** (many-to-many) - Users can tag/favorite categories they frequently use, and categories can be tagged by multiple users
-
-#### Business Logic - Category Assignment
-
-- **Single-item transactions**: The transaction inherits the category from its single TransactionItem
-- **Multi-item transactions**: When a Transaction contains multiple TransactionItems with different categories, the Transaction's category is automatically set to "Mixed"
-- **Same-category items**: If all TransactionItems share the same category, the Transaction takes that category
-- The "Mixed" category is a system-reserved category that cannot be deleted or manually assigned
+- **User** – **Transaction**: 1:N
+- **User** – **Source**: 1:N
+- **User** – **Tag**: 1:N (user owns tags)
+- **Source** – **Transaction**: 1:N
+- **Transaction** – **Tag**: M:N (transactions can have multiple tags via `transaction_tags` junction table)
+- **User** – **Tag**: M:N (users can favorite tags via `user_favorite_tags` junction table)
 
 **Entity-Relationship Diagram:**
 
@@ -59,107 +68,331 @@ The application manages personal budgets with user accounts, spending categories
 
 ### Database Schema
 
-The database consists of five main tables with proper foreign key relationships.
-
 **Key Tables:**
 
 - `users` - User accounts (id, username, email, password_hash, created_at)
-- `categories` - Spending categories (id, name, type [EXPENSE/INCOME], color, icon)
-- `transactions` - Financial transactions (id, user_id, category_id, amount, description, date, type)
-- `budgets` - Budget limits (id, user_id, category_id, amount, period_start, period_end)
-- `user_favorite_categories` - Junction table for M:N relationship (user_id, category_id, added_at)
+- `tags` - User-owned spending tags (id, user_id, name, type [EXPENSE/INCOME], color, icon, created_at)
+- `transactions` - Financial transactions (id, user_id, source_id, amount, title, description, date, type)
+- `sources` - Money sources (id, user_id, name, icon, color, created_at)
+- `transaction_tags` - M:N junction table (transaction_id, tag_id) for multi-tag support
+- `user_favorite_tags` - M:N junction table (user_id, tag_id, added_at) for favorite tags
 
 ### Complex Query
 
-**Monthly Category Spending Report:**
-A JPQL query that calculates total spending per category for a specific user within a date range, joins with budget information to show budget utilization percentage, and orders results by spending amount. This query involves joining Transaction, Category, and Budget tables, aggregating amounts, and calculating derived fields.
+**Monthly Tag Spending Report by Source:**
+
+JPQL query calculating total spending per tag and source for a user within a date range (handles multi-tag transactions):
 
 ```sql
--- Conceptual representation (actual implementation in JPQL):
--- Retrieves categories with total spent, budget limit, and percentage used
--- for a user in a specific month, filtering out categories with zero spending
-SELECT c.name, SUM(t.amount), b.amount, (SUM(t.amount) / b.amount * 100)
-FROM transactions t 
-JOIN categories c ON t.category_id = c.id
-LEFT JOIN budgets b ON b.category_id = c.id AND b.user_id = t.user_id
-WHERE t.user_id = ? AND t.date BETWEEN ? AND ?
-GROUP BY c.id, c.name, b.amount
-HAVING SUM(t.amount) > 0
-ORDER BY SUM(t.amount) DESC
+SELECT t.name, s.name, SUM(tr.amount), COUNT(tr.id)
+FROM transactions tr 
+JOIN transaction_tags tt ON tr.id = tt.transaction_id
+JOIN tags t ON tt.tag_id = t.id
+JOIN sources s ON tr.source_id = s.id
+WHERE tr.user_id = ? AND tr.date BETWEEN ? AND ? AND tr.type = 'EXPENSE'
+GROUP BY t.id, t.name, s.id, s.name
+HAVING SUM(tr.amount) > 0
+ORDER BY SUM(tr.amount) DESC
 ```
 
 ### REST API Endpoints
 
 #### User Operations
-
-- `GET /api/users` - Get all users (admin)
+- `GET /api/admin/users` - Get all users (admin)
 - `GET /api/users/{id}` - Get user by ID
-- `POST /api/users` - Create new user (registration)
+- `POST /api/users` - Create new user
 - `PUT /api/users/{id}` - Update user profile
 - `DELETE /api/users/{id}` - Delete user account
 
-#### Category Operations
-
-- `GET /api/categories` - Get all categories
-- `GET /api/categories/{id}` - Get category by ID
-- `POST /api/categories` - Create new category
-- `PUT /api/categories/{id}` - Update category
-- `DELETE /api/categories/{id}` - Delete category
-- `GET /api/categories?type=EXPENSE` - Filter categories by type
+#### Tag Operations
+- `GET /api/users/{userId}/tags` - Get all tags for a user
+- `GET /api/users/{userId}/tags/{id}` - Get tag by ID
+- `POST /api/users/{userId}/tags` - Create new tag
+- `PUT /api/users/{userId}/tags/{id}` - Update tag
+- `DELETE /api/users/{userId}/tags/{id}` - Delete tag
+- `GET /api/users/{userId}/tags?type=EXPENSE` - Filter by type
 
 #### Transaction Operations
-
 - `GET /api/transactions` - Get all transactions for authenticated user
 - `GET /api/transactions/{id}` - Get transaction by ID
 - `POST /api/transactions` - Create new transaction
 - `PUT /api/transactions/{id}` - Update transaction
 - `DELETE /api/transactions/{id}` - Delete transaction
 - `GET /api/transactions?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` - Filter by date range
-- `GET /api/transactions?categoryId={id}` - Filter by category
+- `GET /api/transactions?tagIds={id1,id2}` - Filter by tags (supports multiple tags)
 
-#### Budget Operations
+#### Source Operations
+- `GET /api/sources` - Get all money sources for authenticated user
+- `GET /api/sources/{id}` - Get source by ID
+- `POST /api/sources` - Create new money source
+- `PUT /api/sources/{id}` - Update source
+- `DELETE /api/sources/{id}` - Delete source
 
-- `GET /api/budgets` - Get all budgets for authenticated user
-- `GET /api/budgets/{id}` - Get budget by ID
-- `POST /api/budgets` - Create new budget limit
-- `PUT /api/budgets/{id}` - Update budget limit
-- `DELETE /api/budgets/{id}` - Delete budget
-- `GET /api/budgets?categoryId={id}` - Get budgets for specific category
+#### Favorite Tags (M:N Association)
+- `POST /api/users/{userId}/favorites/{tagId}` - Add tag to favorites
+- `DELETE /api/users/{userId}/favorites/{tagId}` - Remove tag from favorites
+- `GET /api/users/{userId}/favorites` - Get user's favorite tags
 
-#### M:N Association Operations (User Favorite Categories)
+#### Tag Templates
+- `GET /api/tag-templates` - Get all tag templates (suggestions for new users)
+- `GET /api/tag-templates?type=EXPENSE` - Get templates filtered by type
 
-- `POST /api/users/{userId}/favorites/{categoryId}` - Add category to favorites
-- `DELETE /api/users/{userId}/favorites/{categoryId}` - Remove category from favorites
-- `GET /api/users/{userId}/favorites` - Get all favorite categories for user
-- `GET /api/categories/{categoryId}/favorited-by` - Get all users who favorited this category
+#### Reports & Statistics
+- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by tag and source
+- `GET /api/reports/spending-by-source?userId={id}&month=YYYY-MM` - Spending breakdown by money source
+- `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends by source
 
-#### Complex Operations
+**API Documentation:** Available at `/swagger-ui.html`
 
-- `GET /api/reports/monthly-spending?userId={id}&month=YYYY-MM` - Monthly spending report by category (uses complex JPQL query)
-- `GET /api/reports/budget-status?userId={id}` - Current budget utilization across all categories
-- `GET /api/statistics/spending-trends?userId={id}&months=6` - Spending trends over time
+### How to Use the REST API
 
-**API Documentation:** Available at `/swagger-ui.html` when running the application
+#### Authentication
+
+The API uses **Bearer token authentication**. Most endpoints require authentication (except user registration and login).
+
+**1. Register a new user:**
+```http
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "username": "johndoe",
+  "email": "john@example.com",
+  "password": "securepassword123"
+}
+```
+
+**2. Login to get authentication token:**
+```http
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "johndoe",
+  "password": "securepassword123"
+}
+```
+
+**Response:**
+```json
+{
+  "user": {
+    "id": 1,
+    "username": "johndoe",
+    "email": "john@example.com",
+    "createdAt": "2024-01-15T10:30:00Z"
+  },
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+**3. Use the token for authenticated requests:**
+Include the token in the `Authorization` header:
+```http
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+#### API Usage Examples
+
+**Example 1: Create a Tag**
+```http
+POST http://localhost:8080/api/users/1/tags
+Authorization: Bearer <your-token>
+Content-Type: application/json
+
+{
+  "name": "Groceries",
+  "type": "EXPENSE",
+  "color": "#FF5733",
+  "icon": "shopping-cart"
+}
+```
+
+**Example 2: Create a Money Source**
+```http
+POST http://localhost:8080/api/sources
+Authorization: Bearer <your-token>
+Content-Type: application/json
+
+{
+  "name": "Bank Debit Card",
+  "icon": "credit-card",
+  "color": "#3498DB"
+}
+```
+
+**Example 3: Create a Transaction**
+```http
+POST http://localhost:8080/api/transactions
+Authorization: Bearer <your-token>
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [1, 2],
+  "amount": 45.50,
+  "title": "Weekly Groceries",
+  "description": "Supermarket shopping",
+  "date": "2024-01-15",
+  "type": "EXPENSE"
+}
+```
+
+**Example 4: Get Transactions with Filters**
+```http
+GET http://localhost:8080/api/transactions?startDate=2024-01-01&endDate=2024-01-31&tagIds=1,2
+Authorization: Bearer <your-token>
+```
+
+**Example 5: Add Tag to Favorites (M:N Association)**
+```http
+POST http://localhost:8080/api/users/1/favorites/5
+Authorization: Bearer <your-token>
+```
+
+**Example 6: Get Monthly Spending Report**
+```http
+GET http://localhost:8080/api/reports/monthly-spending?userId=1&month=2024-01
+Authorization: Bearer <your-token>
+```
+
+#### IntelliJ HTTP File
+
+You can use IntelliJ IDEA's built-in HTTP client. An example file `api-examples.http` is included in the repository root:
+
+```http
+### Variables
+@baseUrl = http://localhost:8080/api
+@token = your-token-here
+
+### Register User
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "password123"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+### Get User Profile (requires auth)
+GET {{baseUrl}}/users/1
+Authorization: Bearer {{token}}
+
+### Get All Tags
+GET {{baseUrl}}/users/1/tags
+Authorization: Bearer {{token}}
+
+### Create Tag
+POST {{baseUrl}}/users/1/tags
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Entertainment",
+  "type": "EXPENSE",
+  "color": "#9B59B6",
+  "icon": "film"
+}
+
+### Get All Sources
+GET {{baseUrl}}/sources
+Authorization: Bearer {{token}}
+
+### Create Source
+POST {{baseUrl}}/sources
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cash",
+  "icon": "money",
+  "color": "#27AE60"
+}
+
+### Get All Transactions
+GET {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+
+### Create Transaction
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [1],
+  "amount": 25.99,
+  "title": "Movie Ticket",
+  "description": "Cinema",
+  "date": "2024-01-15",
+  "type": "EXPENSE"
+}
+
+### Add Tag to Favorites (M:N)
+POST {{baseUrl}}/users/1/favorites/1
+Authorization: Bearer {{token}}
+
+### Get Favorite Tags
+GET {{baseUrl}}/users/1/favorites
+Authorization: Bearer {{token}}
+
+### Get Monthly Spending Report
+GET {{baseUrl}}/reports/monthly-spending?userId=1&month=2024-01
+Authorization: Bearer {{token}}
+```
+
+**Note:** The `api-examples.http` file in the repository root contains all these examples and can be used directly with IntelliJ IDEA or VS Code REST Client extension.
+
+#### Postman Collection
+
+For Postman users, import the following collection structure:
+
+1. **Collection Variables:**
+   - `baseUrl`: `http://localhost:8080/api`
+   - `token`: (set after login)
+
+2. **Request Examples:**
+   - `POST /api/users` - Register
+   - `POST /api/auth/login` - Login (save token to collection variable)
+   - `GET /api/users/{id}` - Get user
+   - `GET /api/users/{userId}/tags` - Get tags
+   - `POST /api/users/{userId}/tags` - Create tag
+   - `GET /api/sources` - Get sources
+   - `POST /api/sources` - Create source
+   - `GET /api/transactions` - Get transactions
+   - `POST /api/transactions` - Create transaction
+   - `POST /api/users/{userId}/favorites/{tagId}` - Add favorite
+   - `GET /api/reports/monthly-spending` - Get report
+
+**Note:** Set the `Authorization` header to `Bearer {{token}}` for all authenticated requests.
 
 ### Testing
 
-Three types of automated tests:
+**Unit Tests** - Business layer logic
+- Location: `src/test/java/cz/cvut/fit/expensetracker/service`
+- Tests: UserService, TagService, TransactionService, SourceService
 
-1. **Unit Tests** - Testing business layer logic
-   - Location: `src/test/java/cz/cvut/fit/budgetmanager/service`
-   - Tests: UserService, CategoryService, TransactionService, BudgetService
-   - Coverage: Business logic validation, calculations, data transformations
-2. **Integration Tests** - Testing persistence layer
-   - Location: `src/test/java/cz/cvut/fit/budgetmanager/repository`
-   - Tests: All repository CRUD operations, complex JPQL queries, M:N associations
-   - Uses: @DataJpaTest with H2 in-memory database for testing
-3. **API Tests** - Testing REST controllers
-   - Location: `src/test/java/cz/cvut/fit/budgetmanager/controller`
-   - Tests: All REST endpoints, HTTP status codes, request/response validation
-   - Uses: @WebMvcTest and MockMvc
+**Integration Tests** - Persistence layer
+- Location: `src/test/java/cz/cvut/fit/expensetracker/repository`
+- Tests: Repository CRUD operations, complex JPQL queries, source-transaction associations
+- Uses: @DataJpaTest with H2 in-memory database
+
+**API Tests** - REST controllers
+- Location: `src/test/java/cz/cvut/fit/expensetracker/controller`
+- Tests: REST endpoints, HTTP status codes, request/response validation
+- Uses: @WebMvcTest and MockMvc
 
 **Running Tests:**
-
 ```bash
 ./gradlew test
 ```
@@ -167,233 +400,324 @@ Three types of automated tests:
 ### Running the Server
 
 #### Prerequisites
-
 - Java 17 or higher
 - PostgreSQL 15 running on `localhost:5432`
-- Database `budget_manager` created
 
 #### Database Setup
-
 ```sql
-CREATE DATABASE budget_manager;
-CREATE USER 'budget_user'@'localhost' IDENTIFIED BY 'budget_password';
-GRANT ALL PRIVILEGES ON budget_manager.* TO 'budget_user'@'localhost';
+CREATE DATABASE expense_tracker;
+CREATE USER expense_user WITH PASSWORD 'expense_password';
+GRANT ALL PRIVILEGES ON DATABASE expense_tracker TO expense_user;
 ```
 
 #### Configuration
-
 Edit `src/main/resources/application.properties`:
-
 ```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/budget_manager
-spring.datasource.username=budget_user
-spring.datasource.password=budget_password
+spring.datasource.url=jdbc:postgresql://localhost:5432/expense_tracker
+spring.datasource.username=expense_user
+spring.datasource.password=expense_password
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 ```
 
 #### Build and Run
-
 ```bash
-# Build
 ./gradlew build
-
-# Run
 ./gradlew bootRun
 ```
 
-The server will start on `http://localhost:8080`
+Server starts on `http://localhost:8080`
+
+#### Docker Deployment (Recommended)
+
+**Using Docker Compose (Easiest):**
+
+1. **Optional: Configure Environment Variables**
+   
+   For production or custom configuration, you can set environment variables:
+   
+   ```bash
+   # Option 1: Create a .env file (recommended)
+   cp .env.example .env
+   # Edit .env with your values
+   
+   # Option 2: Set environment variables directly
+   export DB_USERNAME=your_db_user
+   export DB_PASSWORD=your_db_password
+   export JWT_SECRET=your-secure-jwt-secret
+   ```
+   
+   **Note:** Default values are provided in `docker-compose.yml` for development:
+   - `DB_USERNAME` defaults to `expense_user`
+   - `DB_PASSWORD` defaults to `expense_password`
+   - `JWT_SECRET` defaults to a placeholder (change in production!)
+
+2. **Start Services:**
+   ```bash
+   # Build and start all services (PostgreSQL + Backend)
+   docker-compose up --build
+
+   # Server available at http://localhost:8080
+   # PostgreSQL at localhost:5432
+   # Swagger UI at http://localhost:8080/swagger-ui.html
+
+   # Run in detached mode
+   docker-compose up -d
+
+   # Stop services
+   docker-compose down
+
+   # Stop and remove volumes
+   docker-compose down -v
+   ```
+
+**Using Docker Compose - PostgreSQL Only:**
+```bash
+# Start only PostgreSQL database
+docker-compose up postgres
+
+# In another terminal, run backend locally
+./gradlew bootRun
+```
+
+**Individual Docker Build:**
+```bash
+# Build Docker image
+docker build -t expense-tracker-server .
+
+# Run with external PostgreSQL
+docker run -p 8080:8080 \
+  -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/expense_tracker \
+  -e SPRING_DATASOURCE_USERNAME=expense_user \
+  -e SPRING_DATASOURCE_PASSWORD=expense_password \
+  expense-tracker-server
+
+# Run with Docker Compose network
+docker-compose up postgres -d
+docker run -p 8080:8080 --network budget-manager-bie-tjv_default \
+  -e SPRING_PROFILES_ACTIVE=docker \
+  expense-tracker-server
+```
+
+**Docker Environment Variables:**
+- `SPRING_DATASOURCE_URL` - PostgreSQL connection URL
+- `SPRING_DATASOURCE_USERNAME` - Database username
+- `SPRING_DATASOURCE_PASSWORD` - Database password
+- `SPRING_PROFILES_ACTIVE` - Active Spring profile (default, docker, test)
 
 ### Repository
-
-- **GitLab:** `gitlab.fit.cvut.cz/[username]/budget-manager-server`
+- **GitLab:** `gitlab.fit.cvut.cz/hsiaogen/budget-manager-bie-tjv`
 
 ---
 
 ## Client Application
 
-### Technology Stack
+### Architecture
 
-- **Language:** JavaScript (ES6+)
-- **Framework/Library:** React 18 with Vite
-- **UI Library:** Tailwind CSS for styling
-- **HTTP Client:** Axios
-- **UI Type:** Web Application (Cross-platform via browser)
+Web-only React application built with Vite:
+- Modern React with hooks and functional components
+- Client-side routing with React Router
+- Responsive design with Tailwind CSS
+- RESTful API integration with Axios
 
 ### Features
 
 - User authentication and profile management
-- Dashboard with spending overview and budget status
-- Transaction management (add, edit, delete income/expenses)
-- Category management with color-coding and icons
-- Budget setting and tracking with visual indicators
-- Monthly spending reports and charts
-- Favorite categories for quick transaction entry
-- Responsive design for mobile and desktop
+- Dashboard with spending overview and money source tracking
+- Transaction management (add, edit, delete) with source selection and multi-tag support
+- Tag management with color-coding and icons (user-owned tags)
+- Money source management (bank cards, cash, etc.) with visual indicators
+- Monthly spending reports by tag and source
+- Favorite tags for quick transaction entry
+- Tag templates and suggestions for new users
+- Default tags automatically created for new users
+- Responsive design for web
 
-### Complex Business Operation
+### Complex Business Operation: Spending Analysis by Source and Tag
 
-**Operation Name:** Smart Budget Analysis and Auto-Adjustment
+**Description:** Analyzes user spending patterns over the past 3 months, breaks down spending by money source and tags, identifies high-spending sources, and provides spending trend visualizations. Supports multi-tag transactions.
 
-**Description:** This operation analyzes a user's spending patterns over the past 3 months, compares them against current budget limits, identifies categories where the user consistently overspends or underspends, and automatically suggests (or applies with user confirmation) adjusted budget limits for the next month. It also generates a detailed report showing the reasoning behind each suggestion.
+**API Calls Orchestrated:**
+1. `GET /api/users/{userId}` - User profile
+2. `GET /api/sources?userId={userId}` - Available money sources
+3. `GET /api/transactions?userId={userId}&startDate={3mo_ago}&endDate={today}` - Transaction history
+4. `GET /api/users/{userId}/tags` - User's tags
+5. `GET /api/users/{userId}/favorites` - User's favorite tags
+6. `GET /api/tag-templates` - Tag templates for suggestions
+7. Client-side analysis:
+   - Group transactions by source, tags, and month
+   - Handle multi-tag transactions (a transaction can have multiple tags)
+   - Calculate total spending per source across all transactions
+   - Identify which sources are most used
+   - Calculate average transaction amount per source
+   - Generate spending breakdown visualizations by tag
+8. `GET /api/reports/monthly-spending?userId={userId}&month={current}` - Detailed report
+9. `GET /api/reports/spending-by-source?userId={userId}&month={current}` - Source-based breakdown
+10. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Trend visualization
 
-**Implementation:**
-This operation is composed of multiple REST API calls orchestrated on the client side:
+### Project Structure
 
-1. `GET /api/users/{userId}` - Fetch user profile information
-2. `GET /api/transactions?userId={userId}&startDate={3_months_ago}&endDate={today}` - Retrieve all transactions from the past 3 months
-3. `GET /api/categories` - Get all available categories
-4. `GET /api/budgets?userId={userId}` - Fetch current budget limits
-5. `GET /api/users/{userId}/favorites` - Get user's favorite categories to prioritize them
-6. Client-side calculation and analysis:
-   - Group transactions by category and month
-   - Calculate average monthly spending per category
-   - Compare with current budget limits
-   - Identify overspending patterns (>110% of budget for 2+ months)
-   - Identify underspending patterns (<70% of budget for 2+ months)
-   - Generate recommended budget adjustments
-7. `POST /api/reports/monthly-spending?userId={userId}&month={current_month}` - Generate detailed report
-8. For each recommended adjustment:
-   - `PUT /api/budgets/{budgetId}` - Update budget limit (after user confirmation)
-   - OR `POST /api/budgets` - Create new budget if none exists for category
-9. `GET /api/statistics/spending-trends?userId={userId}&months=3` - Fetch trend data for visualization
-
-**Business Logic:**
-The client application performs the following orchestration:
-
-1. Fetches all necessary data in parallel where possible (transactions, budgets, categories)
-2. Processes transaction data to calculate monthly averages and spending patterns
-3. Applies business rules to determine if budgets need adjustment:
-   - If avg spending > 110% of budget for 2+ consecutive months → suggest increase
-   - If avg spending < 70% of budget for 2+ consecutive months → suggest decrease
-   - Prioritizes favorite categories for more aggressive suggestions
-   - Considers seasonal patterns (e.g., higher utility spending in winter)
-4. Presents analysis results in a user-friendly dashboard with:
-   - Visual indicators (red for overspending, green for underspending)
-   - Charts showing 3-month trends
-   - Specific budget adjustment recommendations with reasoning
-   - One-click approval or manual override options
-5. Applies approved changes via batch API calls with error handling
-6. Refreshes dashboard to show updated budgets and projections
-
-**Example Use Case:**
-User clicks "Analyze My Budget" button in the dashboard. The application:
-
-- Shows loading state while fetching 3 months of transaction history
-- Calculates that user spent average €450/month on groceries but budget is €350
-- Notices user spent average €60/month on entertainment with €150 budget
-- Displays recommendation: "Increase grocery budget to €460 (based on 3-month average of €450 + 2% buffer)" and "Decrease entertainment budget to €80 (50% higher than 3-month average)"
-- User approves grocery adjustment, declines entertainment change
-- System updates grocery budget via PUT request
-- Dashboard refreshes showing new budget allocation and projected month-end status
+```
+frontend/
+├── src/
+│   ├── components/               # Reusable components
+│   ├── screens/                  # App screens
+│   ├── services/                 # API integration (Axios)
+│   ├── navigation/               # React Router navigation
+│   ├── context/                  # React Context state
+│   ├── types/                    # TypeScript definitions
+│   ├── main.tsx                  # Vite entry point
+│   ├── index.css                 # Tailwind CSS imports
+│   └── App.tsx                   # Root component
+├── index.html                    # HTML entry point
+├── vite.config.ts                # Vite configuration
+├── tailwind.config.js            # Tailwind CSS configuration
+├── tsconfig.json                 # TypeScript configuration
+└── package.json
+```
 
 ### Running the Client
 
 #### Prerequisites
-
 - Node.js 18+ and npm 9+
-- Server application running on `http://localhost:8080`
+- Server running on `http://localhost:8080`
+
+#### Setup on Arch Linux
+```bash
+sudo pacman -S nodejs npm
+cd frontend
+npm install
+```
 
 #### Configuration
-
-Create `.env` file in project root:
-
+Create `.env` in the frontend directory:
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-#### Build and Run
-
+#### Development
 ```bash
-# Install dependencies
-npm install
-
-# Run development server
+cd frontend
 npm run dev
+```
+
+The application will start on `http://localhost:3000` (or the next available port).
+
+#### Production Build
+```bash
+cd frontend
 
 # Build for production
 npm run build
 
-# Preview production build
+# Output will be in frontend/dist/ folder
+
+# Preview production build locally
 npm run preview
 ```
 
-The client will start on `http://localhost:5173`
+**Docker Deployment (Production):**
+```bash
+cd frontend
 
-### Screenshots
+# Build Docker image
+docker build -t expense-tracker-client .
 
-- Dashboard: Overview of spending, budget status, and recent transactions
-- Transactions: List/grid view with filtering and sorting options
-- Budget Analysis: Visual charts and smart recommendations
-- Categories: Color-coded category management interface
+# Run with nginx
+docker run -p 80:80 expense-tracker-client
 
-### Repository
+# Access at http://localhost
+```
 
-- **GitLab:** `gitlab.fit.cvut.cz/[username]/budget-manager-client`
+**Manual Nginx Deployment:**
+```bash
+# After building (npm run build)
+cd dist
+
+# Copy to nginx web root
+sudo cp -r * /var/www/html/
+
+# Or use the included nginx.conf
+sudo cp ../nginx.conf /etc/nginx/sites-available/expense-tracker
+sudo ln -s /etc/nginx/sites-available/expense-tracker /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+**Environment Configuration for Production:**
+
+Create `.env.production` in the frontend directory:
+```env
+VITE_API_BASE_URL=https://your-api-domain.com/api
+```
+
+Then build with:
+```bash
+npm run build
+```
 
 ---
 
 ## Development
 
 ### Git Workflow
-
-- Both server and client are developed using Git version control
-- Separate repositories for server and client applications
-- Feature branch workflow: `main` branch for stable releases, feature branches for development
-- Meaningful commit messages following conventional commits format
+- Separate repositories for server and client
+- `main` branch for stable releases
+- Feature branches for development
+- Meaningful commit messages
 
 ### Build System
+- **Server:** Gradle 8.5 with integrated tests
+- **Client:** Vite with npm, hot module replacement during development
 
-- Server uses Gradle 8.5 for automated builds and test execution
-- All tests are integrated into the build process and must pass before successful build
-- Client uses Vite for fast builds and hot module replacement during development
+### Development Environment
+- **Primary:** Arch Linux (full support for both server and client)
+- All development done natively on Linux without platform restrictions
 
 ---
 
 ## Project Checklist
 
-### Server (Max: -50 pts for issues)
-
-- [x] Three-layer architecture (persistence, business, presentation)
-- [x] Spring Framework with Java
-- [x] ORM (Hibernate/JPA) with relational DB (not in-memory/embedded)
-- [x] At least 3 entities with at least 1 M:N association (4+ tables)
-- [x] Complete CRUD on all entities and M:N association
-- [x] At least 1 complex JPQL query (multi-table, beyond CRUD)
-- [x] Separated business layer with transactions
-- [x] RESTful API exposing all operations
-- [x] Proper HTTP status codes (no improper 500 errors)
-- [x] Complete API documentation (OpenAPI/Swagger)
-- [x] Three types of automated tests (unit, integration, API)
+### Server
+- [x] Three-layer architecture
+- [x] Spring Boot 3.2.0 with Java 17
+- [x] ORM (Hibernate/JPA) with PostgreSQL
+- [x] 4 entities with M:N associations (user-tag favorites, transaction-tag multi-tag)
+- [x] Complete CRUD operations
+- [x] Complex JPQL query (monthly spending report by source and tag with multi-tag support)
+- [x] Business layer with transactions
+- [x] RESTful API
+- [x] Proper HTTP status codes
+- [x] OpenAPI/Swagger documentation
+- [x] Unit, integration, and API tests
 - [x] Gradle build system
-- [x] Git versioning on GitLab FIT
+- [x] Git versioning
 
-### Client (Max: -35 pts for issues)
-
-- [x] Written in JavaScript (React)
-- [x] User interface (Web application - cross-platform)
-- [x] Uses server REST API as backend
-- [x] Complex business operation: Smart Budget Analysis and Auto-Adjustment (approved by tutor)
-- [x] Operation composed of multiple API calls (9+ API calls orchestrated)
-- [x] Git versioning on GitLab FIT
+### Client
+- [x] JavaScript/TypeScript (React)
+- [x] Web application (Vite + React Router)
+- [x] REST API integration
+- [x] Complex business operation (9+ API calls for spending analysis)
+- [x] Git versioning
+- [x] Arch Linux development
 
 ---
 
 ## Notes
 
 ### Future Improvements
-
-- Add data export functionality (CSV, PDF reports)
-- Implement recurring transaction templates
-- Add multi-currency support
-- Enable budget sharing between family members
-- Mobile native apps (iOS/Android) using React Native
+- Data export (CSV, PDF)
+- Recurring transaction templates
+- Multi-currency support
+- Spending alerts and notifications
+- Push notifications
+- Offline mode with sync
+- Dark mode
+- Budget planning features (if needed in future versions)
 
 ### Known Issues
-
-- None currently
+None currently
 
 ## License
 
-Educational project for BI-TJV course at FIT CTU
-
+MIT

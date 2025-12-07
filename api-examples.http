@@ -1,0 +1,216 @@
+### Personal Expense Tracker API Examples
+### Use this file with IntelliJ IDEA HTTP Client or VS Code REST Client extension
+
+### Variables
+@baseUrl = http://localhost:8080/api
+@token = your-token-here
+
+###############################################
+### Authentication
+###############################################
+
+### Register a new user
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "password123"
+}
+
+### Login and get authentication token
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+### Get current user profile (requires authentication)
+GET {{baseUrl}}/users/1
+Authorization: Bearer {{token}}
+
+### Update user profile
+PUT {{baseUrl}}/users/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "newemail@example.com"
+}
+
+###############################################
+### Tag Operations
+###############################################
+
+### Get all tags for a user
+GET {{baseUrl}}/users/1/tags
+Authorization: Bearer {{token}}
+
+### Get tags filtered by type
+GET {{baseUrl}}/users/1/tags?type=EXPENSE
+Authorization: Bearer {{token}}
+
+### Get tag by ID
+GET {{baseUrl}}/users/1/tags/1
+Authorization: Bearer {{token}}
+
+### Create a new tag
+POST {{baseUrl}}/users/1/tags
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Groceries",
+  "type": "EXPENSE",
+  "color": "#FF5733",
+  "icon": "shopping-cart"
+}
+
+### Update a tag
+PUT {{baseUrl}}/users/1/tags/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Supermarket",
+  "color": "#FF0000"
+}
+
+### Delete a tag
+DELETE {{baseUrl}}/users/1/tags/1
+Authorization: Bearer {{token}}
+
+###############################################
+### Source Operations
+###############################################
+
+### Get all money sources for authenticated user
+GET {{baseUrl}}/sources
+Authorization: Bearer {{token}}
+
+### Get source by ID
+GET {{baseUrl}}/sources/1
+Authorization: Bearer {{token}}
+
+### Create a new money source
+POST {{baseUrl}}/sources
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Bank Debit Card",
+  "icon": "credit-card",
+  "color": "#3498DB"
+}
+
+### Update a source
+PUT {{baseUrl}}/sources/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Primary Bank Card",
+  "color": "#2980B9"
+}
+
+### Delete a source
+DELETE {{baseUrl}}/sources/1
+Authorization: Bearer {{token}}
+
+###############################################
+### Transaction Operations
+###############################################
+
+### Get all transactions for authenticated user
+GET {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+
+### Get transactions filtered by date range
+GET {{baseUrl}}/transactions?startDate=2024-01-01&endDate=2024-01-31
+Authorization: Bearer {{token}}
+
+### Get transactions filtered by tags
+GET {{baseUrl}}/transactions?tagIds=1,2
+Authorization: Bearer {{token}}
+
+### Get transaction by ID
+GET {{baseUrl}}/transactions/1
+Authorization: Bearer {{token}}
+
+### Create a new transaction
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [1, 2],
+  "amount": 45.50,
+  "title": "Weekly Groceries",
+  "description": "Supermarket shopping",
+  "date": "2024-01-15",
+  "type": "EXPENSE"
+}
+
+### Update a transaction
+PUT {{baseUrl}}/transactions/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "amount": 50.00,
+  "description": "Updated description"
+}
+
+### Delete a transaction
+DELETE {{baseUrl}}/transactions/1
+Authorization: Bearer {{token}}
+
+###############################################
+### Favorite Tags (M:N Association)
+###############################################
+
+### Add tag to favorites
+POST {{baseUrl}}/users/1/favorites/1
+Authorization: Bearer {{token}}
+
+### Remove tag from favorites
+DELETE {{baseUrl}}/users/1/favorites/1
+Authorization: Bearer {{token}}
+
+### Get user's favorite tags
+GET {{baseUrl}}/users/1/favorites
+Authorization: Bearer {{token}}
+
+###############################################
+### Tag Templates
+###############################################
+
+### Get all tag templates
+GET {{baseUrl}}/tag-templates
+Authorization: Bearer {{token}}
+
+### Get tag templates filtered by type
+GET {{baseUrl}}/tag-templates?type=EXPENSE
+Authorization: Bearer {{token}}
+
+###############################################
+### Reports & Statistics
+###############################################
+
+### Get monthly spending report by tag and source
+GET {{baseUrl}}/reports/monthly-spending?userId=1&month=2024-01
+Authorization: Bearer {{token}}
+
+### Get spending breakdown by money source
+GET {{baseUrl}}/reports/spending-by-source?userId=1&month=2024-01
+Authorization: Bearer {{token}}
+
+### Get spending trends
+GET {{baseUrl}}/statistics/spending-trends?userId=1&months=6
+Authorization: Bearer {{token}}
+
