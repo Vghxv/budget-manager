@@ -166,10 +166,10 @@ export const SourcesScreen: React.FC = () => {
         onClick={onClose}
       >
         <div
-          className="bg-white rounded-xl p-5 max-w-md w-full max-h-[90vh] flex flex-col"
+          className="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
-          <h2 className="text-xl font-bold text-gray-900 mb-4">{title}</h2>
+          <h2 className="text-2xl font-bold text-slate-900 mb-5">{title}</h2>
           <div className="overflow-y-auto max-h-[360px] mb-4">
             <Input
               label="Name"
@@ -214,7 +214,7 @@ export const SourcesScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-100">
+      <div className="flex-1 flex items-center justify-center bg-slate-50">
         <svg
           className="animate-spin h-12 w-12 text-blue-600"
           xmlns="http://www.w3.org/2000/svg"
@@ -240,10 +240,10 @@ export const SourcesScreen: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 bg-gray-100 flex flex-col">
-      <div className="bg-blue-600 p-6">
-        <h1 className="text-3xl font-bold text-white mb-1">Money Sources</h1>
-        <p className="text-sm text-blue-100">Manage your payment methods</p>
+    <div className="flex-1 bg-slate-50 flex flex-col">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-8 shadow-md">
+        <h1 className="text-4xl font-bold text-white mb-2">Money Sources</h1>
+        <p className="text-base text-slate-300">Manage your payment methods and accounts</p>
       </div>
 
       <div className="flex-1 overflow-auto p-4">
@@ -256,7 +256,7 @@ export const SourcesScreen: React.FC = () => {
 
         {sources.length === 0 ? (
           <Card>
-            <p className="text-lg font-semibold text-gray-600 text-center mb-2">No money sources yet</p>
+            <p className="text-lg font-bold text-slate-700 text-center mb-2">No money sources yet</p>
             <p className="text-sm text-gray-400 text-center">Add a source to track your transactions</p>
           </Card>
         ) : (
@@ -271,7 +271,7 @@ export const SourcesScreen: React.FC = () => {
                   <div className="flex items-center flex-1">
                     <span className="text-3xl mr-3">{source.icon}</span>
                     <div className="flex-1 text-left">
-                      <p className="text-lg font-semibold text-gray-800 mb-0.5 text-left">{source.name}</p>
+                      <p className="text-lg font-bold text-slate-800 mb-0.5 text-left">{source.name}</p>
                       <p className="text-xs text-gray-400 text-left">
                         Added {new Date(source.createdAt).toLocaleDateString()}
                       </p>

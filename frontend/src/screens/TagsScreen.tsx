@@ -348,12 +348,13 @@ export const TagsScreen: React.FC = () => {
   const incomeTags = tags.filter(t => t.type === 'INCOME');
 
   return (
-    <div className="flex-1 bg-gray-100 flex flex-col">
-      <div className="bg-blue-600 p-6">
-        <h1 className="text-3xl font-bold text-white">Tags</h1>
+    <div className="flex-1 bg-slate-50 flex flex-col">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-8 shadow-md">
+        <h1 className="text-4xl font-bold text-white mb-2">Tags</h1>
+        <p className="text-base text-slate-300">Organize your transactions with custom tags</p>
       </div>
 
-      <div className="flex-1 overflow-auto p-4">
+      <div className="flex-1 overflow-auto p-5">
         <div className="flex gap-2 mb-4">
           <Button
             title="Add Tag"

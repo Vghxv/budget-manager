@@ -70,18 +70,20 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
-        <h1 className="text-3xl font-bold text-gray-800 text-center mb-2">Expense Tracker</h1>
-        <p className="text-base text-gray-600 text-center mb-6">Sign in to your account</p>
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-slate-900 mb-3">Expense Tracker</h1>
+          <p className="text-base text-slate-600 font-medium">Sign in to manage your finances</p>
+        </div>
 
-        <div className="bg-blue-100 border-2 border-blue-600 rounded-lg p-4 mb-6">
-          <h2 className="text-base font-semibold text-blue-900 mb-2">🧑‍💻 Demo Account</h2>
-          <p className="text-sm text-blue-900 mb-1">
-            Username: <span className="font-mono font-bold text-blue-800">{DEVELOPER_ACCOUNT.username}</span>
+        <div className="bg-slate-50 border-2 border-slate-300 rounded-2xl p-5 mb-6 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900 mb-3">🧑‍💻 Demo Account</h2>
+          <p className="text-sm text-slate-700 mb-2 font-medium">
+            Username: <span className="font-mono font-bold text-slate-900">{DEVELOPER_ACCOUNT.username}</span>
           </p>
-          <p className="text-sm text-blue-900 mb-4">
-            Password: <span className="font-mono font-bold text-blue-800">{DEVELOPER_ACCOUNT.password}</span>
+          <p className="text-sm text-slate-700 mb-4 font-medium">
+            Password: <span className="font-mono font-bold text-slate-900">{DEVELOPER_ACCOUNT.password}</span>
           </p>
           <Button
             title="Use Demo Account"
@@ -125,9 +127,11 @@ export const LoginScreen: React.FC = () => {
           </div>
 
           {(error || fieldErrors.message) && (
-            <p className="text-red-500 text-center text-sm -mt-2">
-              {fieldErrors.message || error}
-            </p>
+            <div className="bg-red-50 border border-red-200 rounded-xl p-3 -mt-2">
+              <p className="text-red-700 text-center text-sm font-medium">
+                {fieldErrors.message || error}
+              </p>
+            </div>
           )}
 
           <Button title="Login" onPress={handleSubmit} loading={isLoading} />

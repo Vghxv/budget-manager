@@ -220,8 +220,8 @@ describe('TransactionsScreen', () => {
   });
 
   it('handles filter errors gracefully', async () => {
-    (api.transactionApi.getAll as any).mockImplementation((userId, filters) => {
-      if (filters?.tagIds?.length > 0) {
+    (api.transactionApi.getAll as any).mockImplementation((userId: number, filters?: { startDate?: string; endDate?: string; tagIds?: number[] }) => {
+      if (filters?.tagIds && filters.tagIds.length > 0) {
         return Promise.reject(new Error('Filter error'));
       }
       return Promise.resolve([mockTransaction]);
