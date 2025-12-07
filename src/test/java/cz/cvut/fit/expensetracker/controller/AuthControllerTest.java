@@ -75,7 +75,6 @@ class AuthControllerTest {
     }
     
     @Test
-    @SuppressWarnings("null")
     void testLogin_ValidationError_MissingUsername() throws Exception {
         LoginRequest request = new LoginRequest();
         request.setUsername("");
@@ -89,7 +88,6 @@ class AuthControllerTest {
     }
     
     @Test
-    @SuppressWarnings("null")
     void testLogin_ValidationError_MissingPassword() throws Exception {
         LoginRequest request = new LoginRequest();
         request.setUsername("testuser");
