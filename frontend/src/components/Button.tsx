@@ -16,16 +16,16 @@ export const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
 }) => {
   const getVariantClasses = () => {
-    if (disabled) return 'bg-gray-400 cursor-not-allowed';
+    if (disabled) return 'bg-gray-300 cursor-not-allowed text-gray-500';
     switch (variant) {
       case 'primary':
-        return 'bg-blue-600 hover:bg-blue-700';
+        return 'bg-slate-800 hover:bg-slate-900 text-white shadow-md hover:shadow-lg';
       case 'secondary':
-        return 'bg-slate-500 hover:bg-slate-600';
+        return 'bg-white hover:bg-gray-50 text-slate-900 border-2 border-slate-300 hover:border-slate-400';
       case 'danger':
-        return 'bg-red-500 hover:bg-red-600';
+        return 'bg-red-600 hover:bg-red-700 text-white shadow-md hover:shadow-lg';
       default:
-        return 'bg-blue-600 hover:bg-blue-700';
+        return 'bg-slate-800 hover:bg-slate-900 text-white shadow-md hover:shadow-lg';
     }
   };
 
@@ -33,11 +33,13 @@ export const Button: React.FC<ButtonProps> = ({
     <button
       onClick={onPress}
       disabled={disabled || loading}
-      className={`px-6 py-3 rounded-lg text-white font-semibold text-base min-h-[48px] flex items-center justify-center transition-colors ${getVariantClasses()}`}
+      className={`px-6 py-3.5 rounded-xl font-semibold text-base min-h-[48px] flex items-center justify-center transition-all duration-200 ${getVariantClasses()}`}
     >
       {loading ? (
         <svg
-          className="animate-spin h-5 w-5 text-white"
+          className={`animate-spin h-5 w-5 ${
+            variant === 'secondary' ? 'text-slate-900' : 'text-white'
+          }`}
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"

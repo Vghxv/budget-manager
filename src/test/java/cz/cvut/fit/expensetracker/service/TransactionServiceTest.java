@@ -3,6 +3,7 @@ package cz.cvut.fit.expensetracker.service;
 import cz.cvut.fit.expensetracker.dto.TransactionResponse;
 import cz.cvut.fit.expensetracker.dto.TransactionUpdateRequest;
 import cz.cvut.fit.expensetracker.entity.*;
+import cz.cvut.fit.expensetracker.entity.UserRole;
 import cz.cvut.fit.expensetracker.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class TransactionServiceTest {
         testUser.setId(1L);
         testUser.setUsername("testuser");
         testUser.setEmail("test@example.com");
-        testUser.setRole(2);
+        testUser.setRole(UserRole.USER);
         
         otherUser = new User();
         otherUser.setId(2L);

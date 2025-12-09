@@ -1,6 +1,7 @@
 package cz.cvut.fit.expensetracker.config;
 
 import cz.cvut.fit.expensetracker.entity.*;
+import cz.cvut.fit.expensetracker.entity.UserRole;
 import cz.cvut.fit.expensetracker.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +50,7 @@ public class DataInitializer implements CommandLineRunner {
             demoUser.setUsername(demoUsername);
             demoUser.setEmail("developer@expensetracker.local");
             demoUser.setPasswordHash(passwordEncoder.encode("developer123"));
-            demoUser.setRole(1); // Set role to developer (1)
+            demoUser.setRole(UserRole.DEVELOPER); // Set role to developer
             
             demoUser = userRepository.save(demoUser);
             log.info("Demo user '{}' created successfully", demoUsername);
@@ -58,11 +59,11 @@ public class DataInitializer implements CommandLineRunner {
             User existingUser = userRepository.findByUsername(demoUsername).orElse(null);
             log.info("Demo user '{}' already exists", demoUsername);
             
-            // Update existing developer account to have role=1 if it doesn't have it
+            // Update existing developer account to have DEVELOPER role if it doesn't have it
             if (existingUser != null && existingUser.getRole() == null) {
-                existingUser.setRole(1);
+                existingUser.setRole(UserRole.DEVELOPER);
                 userRepository.save(existingUser);
-                log.info("Updated developer account role to 1");
+                log.info("Updated developer account role to DEVELOPER");
             }
             
             // Check if demo data already exists
@@ -80,7 +81,7 @@ public class DataInitializer implements CommandLineRunner {
             administratorUser.setUsername(administratorUsername);
             administratorUser.setEmail("admin@expensetracker.local");
             administratorUser.setPasswordHash(passwordEncoder.encode("admin123"));
-            administratorUser.setRole(0); // Set role to administrator (0)
+            administratorUser.setRole(UserRole.ADMINISTRATOR); // Set role to administrator
             administratorUser = userRepository.save(administratorUser);
             log.info("Administrator user '{}' created successfully", administratorUsername);
             return administratorUser;

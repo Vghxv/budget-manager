@@ -5,6 +5,7 @@ import cz.cvut.fit.expensetracker.dto.RegisterRequest;
 import cz.cvut.fit.expensetracker.dto.UpdateUserRequest;
 import cz.cvut.fit.expensetracker.dto.UserResponse;
 import cz.cvut.fit.expensetracker.entity.User;
+import cz.cvut.fit.expensetracker.entity.UserRole;
 import cz.cvut.fit.expensetracker.exception.InvalidCredentialsException;
 import cz.cvut.fit.expensetracker.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +36,7 @@ public class UserService {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setRole(2); // Default role is user (2)
+        user.setRole(UserRole.USER); // Default role is user
         
         user = userRepository.save(user);
         return toResponse(user);
@@ -50,7 +51,7 @@ public class UserService {
             throw new InvalidCredentialsException("Invalid credentials");
         }
 
-        String token = jwtService.generateToken(user.getUsername(), user.getId(), user.getRole());
+        String token = jwtService.generateToken(user.getUsername(), user.getId(), user.getRole().getValue());
         return new LoginResponse(toResponse(user), token);
     }
 
@@ -99,7 +100,7 @@ public class UserService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getCreatedAt(),
-                user.getRole()
+                user.getRole().getValue()
         );
     }
 }

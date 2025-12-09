@@ -37,11 +37,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             final String jwt = authHeader.substring(7);
             final String username = jwtService.extractUsername(jwt);
             final Long userId = jwtService.extractUserId(jwt);
-            final Integer role = jwtService.extractRole(jwt);
+            final Integer roleValue = jwtService.extractRole(jwt);
 
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 if (jwtService.validateToken(jwt, username)) {
-                    UserPrincipal userPrincipal = new UserPrincipal(userId, username, role);
+                    UserPrincipal userPrincipal = new UserPrincipal(userId, username, roleValue);
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userPrincipal,
                             null,

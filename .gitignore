@@ -11,3 +11,4 @@ bin/
 node_modules/
 frontend/dist/
 .tmp
+coverage/

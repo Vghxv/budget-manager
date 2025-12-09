@@ -90,10 +90,12 @@ export const RegistrationScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
-        <h1 className="text-3xl font-bold text-gray-800 text-center mb-2">Expense Tracker</h1>
-        <p className="text-base text-gray-600 text-center mb-6">Create your account</p>
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-slate-900 mb-3">Expense Tracker</h1>
+          <p className="text-base text-slate-600 font-medium">Create your account</p>
+        </div>
 
         <div className="space-y-4">
           <div>
@@ -147,9 +149,11 @@ export const RegistrationScreen: React.FC = () => {
           </div>
 
           {(error || fieldErrors.message) && (
-            <p className="text-red-500 text-center text-sm -mt-2">
-              {fieldErrors.message || error}
-            </p>
+            <div className="bg-red-50 border border-red-200 rounded-xl p-3 -mt-2">
+              <p className="text-red-700 text-center text-sm font-medium">
+                {fieldErrors.message || error}
+              </p>
+            </div>
           )}
 
           <Button title="Register" onPress={handleSubmit} loading={isLoading} />

@@ -357,10 +357,10 @@ export const TransactionsScreen: React.FC = () => {
         onClick={onClose}
       >
         <div
-          className="bg-white rounded-xl p-5 max-w-2xl w-full max-h-[90vh] flex flex-col"
+          className="bg-white rounded-2xl p-6 max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
-          <h2 className="text-xl font-bold text-gray-900 mb-4">{title}</h2>
+          <h2 className="text-2xl font-bold text-slate-900 mb-5">{title}</h2>
           <div className="overflow-y-auto max-h-[60vh] mb-4 pr-2">
             <Input
               label="Title"
@@ -388,16 +388,16 @@ export const TransactionsScreen: React.FC = () => {
               placeholder="YYYY-MM-DD"
             />
 
-            <div className="mb-4">
-              <label className="block text-sm font-semibold mb-2 text-gray-700">Type</label>
+            <div className="mb-5">
+              <label className="block text-sm font-semibold mb-2.5 text-slate-700">Type</label>
               <select
                 value={formData.type}
                 onChange={(e) =>
                   setFormData(prev => ({ ...prev, type: e.target.value as 'EXPENSE' | 'INCOME' }))
                 }
                 disabled={isEditMode}
-                className={`w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                  isEditMode ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'
+                className={`w-full px-4 py-3.5 border border-gray-300 rounded-xl text-base focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-all duration-200 font-medium ${
+                  isEditMode ? 'bg-gray-100 cursor-not-allowed text-slate-500' : 'bg-white text-slate-700'
                 }`}
               >
                 <option value="EXPENSE">Expense</option>
@@ -408,8 +408,8 @@ export const TransactionsScreen: React.FC = () => {
               )}
             </div>
 
-            <div className="mb-4">
-              <label className="block text-sm font-semibold mb-2 text-gray-700">
+            <div className="mb-5">
+              <label className="block text-sm font-semibold mb-2.5 text-slate-700">
                 Tags {Array.isArray(formData.tagIds) && formData.tagIds.length > 0 && `(${formData.tagIds.length} selected)`}
               </label>
               {tags.length === 0 ? (
@@ -474,14 +474,14 @@ export const TransactionsScreen: React.FC = () => {
               )}
             </div>
 
-            <div className="mb-4">
-              <label className="block text-sm font-semibold mb-2 text-gray-700">Source</label>
+            <div className="mb-5">
+              <label className="block text-sm font-semibold mb-2.5 text-slate-700">Source</label>
               <select
                 value={formData.sourceId || defaultSourceId}
                 onChange={(e) =>
                   setFormData(prev => ({ ...prev, sourceId: String(e.target.value) }))
                 }
-                className="w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-3.5 border border-gray-300 rounded-xl text-base bg-white focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-all duration-200 font-medium text-slate-700"
                 disabled={sources.length === 0}
               >
                 {sources.length === 0 ? (
@@ -563,38 +563,42 @@ export const TransactionsScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-100">
-        <svg
-          className="animate-spin h-12 w-12 text-blue-600"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          ></circle>
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          ></path>
-        </svg>
+      <div className="flex-1 flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center">
+          <svg
+            className="animate-spin h-12 w-12 text-slate-600 mb-4"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            ></circle>
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <p className="text-slate-600 font-medium">Loading transactions...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 bg-gray-100 flex flex-col">
-      <div className="bg-blue-600 p-6">
-        <h1 className="text-3xl font-bold text-white">Transactions</h1>
+    <div className="flex-1 bg-slate-50 flex flex-col">
+      <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-8 shadow-md">
+        <h1 className="text-4xl font-bold text-white mb-2">Transactions</h1>
+        <p className="text-base text-slate-300">Manage your income and expenses</p>
       </div>
 
-      <div className="flex-1 overflow-auto p-4">
+      <div className="flex-1 overflow-auto p-5">
         <div className="mb-4">
           <Button
             title="Add Transaction"
@@ -603,16 +607,16 @@ export const TransactionsScreen: React.FC = () => {
           />
         </div>
         {!canManageTransactions && (
-          <div className="bg-blue-100 rounded-lg p-3 mb-4">
-            <p className="text-blue-900 text-sm">
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-5">
+            <p className="text-blue-900 text-sm font-medium">
               Add at least one tag and one source before creating transactions.
             </p>
           </div>
         )}
         {favoriteTags.length > 0 && (
           <Card>
-            <h2 className="text-base font-semibold text-gray-800 mb-3">⭐ Favorite Tags</h2>
-            <div className="flex flex-wrap gap-2">
+            <h2 className="text-lg font-bold text-slate-800 mb-4">⭐ Favorite Tags</h2>
+            <div className="flex flex-wrap gap-2.5">
               {favoriteTags.map((tag) => (
                 <button
                   key={tag.id}
@@ -624,11 +628,11 @@ export const TransactionsScreen: React.FC = () => {
                       toggleTagSelection(tag.id);
                     }
                   }}
-                  className="flex items-center py-2 px-3 rounded-full border-2 bg-white"
+                  className="flex items-center py-2.5 px-4 rounded-full border-2 bg-white hover:shadow-md transition-all duration-200"
                   style={{ borderColor: tag.color }}
                 >
-                  <span className="text-base mr-1.5">{tag.icon}</span>
-                  <span className="text-sm font-medium text-gray-800">{tag.name}</span>
+                  <span className="text-base mr-2">{tag.icon}</span>
+                  <span className="text-sm font-semibold text-slate-800">{tag.name}</span>
                 </button>
               ))}
             </div>
@@ -636,8 +640,8 @@ export const TransactionsScreen: React.FC = () => {
         )}
         {selectedTagFilters.length > 0 && (
           <Card>
-            <h2 className="text-base font-semibold text-gray-800 mb-3">Tag Filters</h2>
-            <div className="flex flex-wrap gap-2">
+            <h2 className="text-lg font-bold text-slate-800 mb-4">Tag Filters</h2>
+            <div className="flex flex-wrap gap-2.5">
               {selectedTagFilters.map(tagId => {
                 const tag = tags.find(t => t.id === tagId);
                 if (!tag) return null;
@@ -646,11 +650,11 @@ export const TransactionsScreen: React.FC = () => {
                     key={tag.id}
                     type="button"
                     onClick={() => toggleTagFilter(tag.id)}
-                    className="flex items-center py-2 px-3 rounded-full border-2 bg-white"
+                    className="flex items-center py-2.5 px-4 rounded-full border-2 bg-white hover:shadow-md transition-all duration-200"
                     style={{ borderColor: tag.color }}
                   >
-                    <span className="text-sm mr-1.5">{tag.icon}</span>
-                    <span className="text-sm font-medium text-gray-800">{tag.name}</span>
+                    <span className="text-sm mr-2">{tag.icon}</span>
+                    <span className="text-sm font-semibold text-slate-800">{tag.name}</span>
                   </button>
                 );
               })}
@@ -659,8 +663,8 @@ export const TransactionsScreen: React.FC = () => {
         )}
         {selectedSourceFilters.length > 0 && (
           <Card>
-            <h2 className="text-base font-semibold text-gray-800 mb-3">Source Filters</h2>
-            <div className="flex flex-wrap gap-2">
+            <h2 className="text-lg font-bold text-slate-800 mb-4">Source Filters</h2>
+            <div className="flex flex-wrap gap-2.5">
               {selectedSourceFilters.map(sourceId => {
                 const source = sources.find(s => s.id === sourceId);
                 if (!source) return null;
@@ -669,10 +673,10 @@ export const TransactionsScreen: React.FC = () => {
                     key={source.id}
                     type="button"
                     onClick={() => toggleSourceFilter(source.id)}
-                    className="flex items-center py-2 px-3 rounded-full border-2 border-green-500 bg-white"
+                    className="flex items-center py-2.5 px-4 rounded-full border-2 border-slate-500 bg-white hover:shadow-md transition-all duration-200"
                   >
-                    <span className="text-sm mr-1.5">{source.icon || '💳'}</span>
-                    <span className="text-sm font-medium text-gray-800">{source.name}</span>
+                    <span className="text-sm mr-2">{source.icon || '💳'}</span>
+                    <span className="text-sm font-semibold text-slate-800">{source.name}</span>
                   </button>
                 );
               })}
@@ -681,16 +685,18 @@ export const TransactionsScreen: React.FC = () => {
         )}
         {filteredTransactions.length === 0 ? (
           <Card>
-            <p className="text-lg font-semibold text-gray-600 text-center mb-2">
-              {transactions.length === 0 
-                ? 'No transactions yet' 
-                : 'No transactions match the selected filters'}
-            </p>
-            <p className="text-sm text-gray-400 text-center">
-              {transactions.length === 0 
-                ? 'Add your first transaction to get started' 
-                : 'Try adjusting your filters'}
-            </p>
+            <div className="text-center py-8">
+              <p className="text-lg font-bold text-slate-700 mb-2">
+                {transactions.length === 0 
+                  ? 'No transactions yet' 
+                  : 'No transactions match the selected filters'}
+              </p>
+              <p className="text-sm text-slate-500 font-medium">
+                {transactions.length === 0 
+                  ? 'Add your first transaction to get started' 
+                  : 'Try adjusting your filters'}
+              </p>
+            </div>
           </Card>
         ) : (
           filteredTransactions.map((transaction) => {
@@ -702,20 +708,20 @@ export const TransactionsScreen: React.FC = () => {
                   <div className="flex-1 mr-4 text-left">
                     <h3
                       onClick={() => openEditModal(transaction)}
-                      className="text-lg font-semibold text-gray-800 mb-1 hover:opacity-70 transition-opacity cursor-pointer"
+                      className="text-lg font-bold text-slate-800 mb-2 hover:opacity-70 transition-opacity cursor-pointer"
                     >
                       {transaction.title}
                     </h3>
                     {transaction.description && (
-                      <p className="text-sm text-gray-600 mb-1 line-clamp-2">
+                      <p className="text-sm text-slate-600 mb-2 line-clamp-2 font-medium">
                         {transaction.description}
                       </p>
                     )}
-                    <p className="text-sm text-gray-600 mb-2">
+                    <p className="text-sm text-slate-500 mb-3 font-medium">
                       {new Date(transaction.date).toLocaleDateString()}
                     </p>
                     {transactionTags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mb-2">
+                      <div className="flex flex-wrap gap-2 mb-3">
                         {transactionTags.map(tag => (
                           <button
                             key={tag.id}
@@ -724,11 +730,11 @@ export const TransactionsScreen: React.FC = () => {
                               e.stopPropagation();
                               toggleTagFilter(tag.id);
                             }}
-                            className="flex items-center py-1 px-2 rounded-lg border bg-gray-50 text-xs hover:opacity-70 transition-opacity"
+                            className="flex items-center py-1.5 px-2.5 rounded-lg border bg-white text-xs hover:shadow-sm transition-all duration-200"
                             style={{ borderColor: tag.color }}
                           >
-                            <span className="text-xs mr-1">{tag.icon}</span>
-                            <span className="text-xs text-gray-700 font-medium">{tag.name}</span>
+                            <span className="text-xs mr-1.5">{tag.icon}</span>
+                            <span className="text-xs text-slate-700 font-semibold">{tag.name}</span>
                           </button>
                         ))}
                       </div>
@@ -740,17 +746,17 @@ export const TransactionsScreen: React.FC = () => {
                           e.stopPropagation();
                           toggleSourceFilter(source.id);
                         }}
-                        className="flex items-center py-1 px-2 bg-green-50 rounded text-xs mt-1 hover:opacity-70 transition-opacity"
+                        className="flex items-center py-1.5 px-2.5 bg-slate-100 rounded-lg text-xs mt-1 hover:bg-slate-200 transition-colors duration-200"
                       >
-                        <span className="text-xs mr-1">{source.icon || '💳'}</span>
-                        <span className="text-xs text-green-800 font-medium">{source.name}</span>
+                        <span className="text-xs mr-1.5">{source.icon || '💳'}</span>
+                        <span className="text-xs text-slate-800 font-semibold">{source.name}</span>
                       </button>
                     )}
                   </div>
                   <div className="flex flex-col items-end">
                     <p
-                      className={`text-lg font-bold ${
-                        transaction.type === 'INCOME' ? 'text-green-600' : 'text-red-500'
+                      className={`text-xl font-bold mb-3 ${
+                        transaction.type === 'INCOME' ? 'text-green-700' : 'text-red-700'
                       }`}
                     >
                       {transaction.type === 'INCOME' ? '+' : '-'}${transaction.amount.toFixed(2)}
@@ -758,7 +764,7 @@ export const TransactionsScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDelete(transaction.id)}
-                      className="mt-2 px-2 py-1 bg-red-500 text-white text-xs font-semibold rounded hover:bg-red-600 transition-colors"
+                      className="px-3 py-1.5 bg-red-600 text-white text-xs font-semibold rounded-lg hover:bg-red-700 transition-colors duration-200 shadow-sm"
                     >
                       Delete
                     </button>
