@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @WebMvcTest(UserController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -51,13 +52,22 @@ class UserControllerTest {
         UserResponse response = new UserResponse(1L, "newuser", "new@example.com", LocalDateTime.now(), 2);
         when(userService.register(any(RegisterRequest.class))).thenReturn(response);
         
-        mockMvc.perform(post("/api/users")
+        String responseJson = mockMvc.perform(post("/api/users")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.username").value("newuser"))
-                .andExpect(jsonPath("$.email").value("new@example.com"));
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        UserResponse actualResponse = objectMapper.readValue(responseJson, UserResponse.class);
+        
+        // Verify request data matches response data
+        assertEquals(request.getUsername(), actualResponse.getUsername(), 
+                "Username in request should match username in response");
+        assertEquals(request.getEmail(), actualResponse.getEmail(), 
+                "Email in request should match email in response");
         
         verify(userService).register(any(RegisterRequest.class));
     }
@@ -195,11 +205,22 @@ class UserControllerTest {
         UserResponse response = new UserResponse(1L, "updateduser", "updated@example.com", LocalDateTime.now(), 2);
         when(userService.updateProfile(eq(1L), any(UpdateUserRequest.class))).thenReturn(response);
         
-        mockMvc.perform(put("/api/users/1")
+        String responseJson = mockMvc.perform(put("/api/users/1")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("updateduser"));
+                .andExpect(jsonPath("$.username").value("updateduser"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        UserResponse actualResponse = objectMapper.readValue(responseJson, UserResponse.class);
+        
+        // Verify request data matches response data
+        assertEquals(request.getUsername(), actualResponse.getUsername(), 
+                "Username in request should match username in response");
+        assertEquals(request.getEmail(), actualResponse.getEmail(), 
+                "Email in request should match email in response");
         
         verify(userService).updateProfile(eq(1L), any(UpdateUserRequest.class));
     }

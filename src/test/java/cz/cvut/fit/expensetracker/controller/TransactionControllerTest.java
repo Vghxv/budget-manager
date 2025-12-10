@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @WebMvcTest(TransactionController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -134,11 +135,30 @@ class TransactionControllerTest {
         when(transactionService.createTransaction(eq(1L), any(TransactionRequest.class)))
                 .thenReturn(response);
         
-        mockMvc.perform(post("/api/transactions")
+        String responseJson = mockMvc.perform(post("/api/transactions")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.title").value("Shopping"));
+                .andExpect(jsonPath("$.title").value("Shopping"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        TransactionResponse actualResponse = objectMapper.readValue(responseJson, TransactionResponse.class);
+        
+        // Verify request data matches response data
+        assertEquals(request.getTitle(), actualResponse.getTitle(), 
+                "Title in request should match title in response");
+        assertEquals(request.getDescription(), actualResponse.getDescription(), 
+                "Description in request should match description in response");
+        assertEquals(request.getAmount(), actualResponse.getAmount(), 
+                "Amount in request should match amount in response");
+        assertEquals(request.getType(), actualResponse.getType(), 
+                "Type in request should match type in response");
+        assertEquals(request.getSourceId(), actualResponse.getSourceId(), 
+                "SourceId in request should match sourceId in response");
+        assertEquals(request.getTagIds(), actualResponse.getTagIds(), 
+                "TagIds in request should match tagIds in response");
     }
     
     @Test
@@ -153,16 +173,43 @@ class TransactionControllerTest {
         request.setDate(LocalDate.now());
         
         TransactionResponse response = new TransactionResponse(1L, 1L, Arrays.asList(1L), 1L, 
-                new BigDecimal("55.00"), "Updated", "Description", LocalDate.now(), Transaction.TransactionType.EXPENSE);
+                new BigDecimal("55.00"), "Updated", "Updated description", LocalDate.now(), Transaction.TransactionType.EXPENSE);
         
         when(transactionService.updateTransactionPartial(eq(1L), eq(1L), any(TransactionUpdateRequest.class)))
                 .thenReturn(response);
         
-        mockMvc.perform(put("/api/transactions/1")
+        String responseJson = mockMvc.perform(put("/api/transactions/1")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("Updated"));
+                .andExpect(jsonPath("$.title").value("Updated"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        TransactionResponse actualResponse = objectMapper.readValue(responseJson, TransactionResponse.class);
+        
+        // Verify request data matches response data
+        if (request.getTitle() != null) {
+            assertEquals(request.getTitle(), actualResponse.getTitle(), 
+                    "Title in request should match title in response");
+        }
+        if (request.getDescription() != null) {
+            assertEquals(request.getDescription(), actualResponse.getDescription(), 
+                    "Description in request should match description in response");
+        }
+        if (request.getAmount() != null) {
+            assertEquals(request.getAmount(), actualResponse.getAmount(), 
+                    "Amount in request should match amount in response");
+        }
+        if (request.getSourceId() != null) {
+            assertEquals(request.getSourceId(), actualResponse.getSourceId(), 
+                    "SourceId in request should match sourceId in response");
+        }
+        if (request.getTagIds() != null) {
+            assertEquals(request.getTagIds(), actualResponse.getTagIds(), 
+                    "TagIds in request should match tagIds in response");
+        }
     }
     
     @Test

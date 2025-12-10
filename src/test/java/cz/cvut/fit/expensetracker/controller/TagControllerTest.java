@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @WebMvcTest(TagController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -105,12 +106,27 @@ class TagControllerTest {
         TagResponse response = new TagResponse(1L, 1L, "Entertainment", Tag.TagType.EXPENSE, "#9B59B6", "film", LocalDateTime.now());
         when(tagService.createTag(eq(1L), any(TagRequest.class))).thenReturn(response);
         
-        mockMvc.perform(post("/api/users/1/tags")
+        String responseJson = mockMvc.perform(post("/api/users/1/tags")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Entertainment"))
-                .andExpect(jsonPath("$.type").value("EXPENSE"));
+                .andExpect(jsonPath("$.type").value("EXPENSE"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        TagResponse actualResponse = objectMapper.readValue(responseJson, TagResponse.class);
+        
+        // Verify request data matches response data
+        assertEquals(request.getName(), actualResponse.getName(), 
+                "Name in request should match name in response");
+        assertEquals(request.getType(), actualResponse.getType(), 
+                "Type in request should match type in response");
+        assertEquals(request.getColor(), actualResponse.getColor(), 
+                "Color in request should match color in response");
+        assertEquals(request.getIcon(), actualResponse.getIcon(), 
+                "Icon in request should match icon in response");
         
         verify(tagService).createTag(eq(1L), any(TagRequest.class));
     }
@@ -143,11 +159,26 @@ class TagControllerTest {
         TagResponse response = new TagResponse(1L, 1L, "Updated Tag", Tag.TagType.EXPENSE, "#FF0000", "cart", LocalDateTime.now());
         when(tagService.updateTag(eq(1L), eq(1L), any(TagRequest.class))).thenReturn(response);
         
-        mockMvc.perform(put("/api/users/1/tags/1")
+        String responseJson = mockMvc.perform(put("/api/users/1/tags/1")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Updated Tag"));
+                .andExpect(jsonPath("$.name").value("Updated Tag"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        TagResponse actualResponse = objectMapper.readValue(responseJson, TagResponse.class);
+        
+        // Verify request data matches response data
+        assertEquals(request.getName(), actualResponse.getName(), 
+                "Name in request should match name in response");
+        assertEquals(request.getType(), actualResponse.getType(), 
+                "Type in request should match type in response");
+        assertEquals(request.getColor(), actualResponse.getColor(), 
+                "Color in request should match color in response");
+        assertEquals(request.getIcon(), actualResponse.getIcon(), 
+                "Icon in request should match icon in response");
         
         verify(tagService).updateTag(eq(1L), eq(1L), any(TagRequest.class));
     }
