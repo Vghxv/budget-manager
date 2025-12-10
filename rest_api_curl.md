@@ -93,11 +93,19 @@ Authorization: Bearer YOUR_JWT_TOKEN
   },
   {
     "id": 2,
+    "name": "Food",
+    "type": "EXPENSE",
+    "color": "#FFC107",
+    "icon": "🍔",
+    "createdAt": "2024-01-15T10:35:00"
+  },
+  {
+    "id": 3,
     "name": "Salary",
     "type": "INCOME",
     "color": "#28A745",
     "icon": "💰",
-    "createdAt": "2024-01-15T10:35:00"
+    "createdAt": "2024-01-15T10:40:00"
   }
 ]
 ```
@@ -164,7 +172,18 @@ Authorization: Bearer YOUR_JWT_TOKEN
 
 ## Entity 2: Transaction - CRUD Operations
 
-### CREATE - Create a new transaction
+### Transaction Tag Validation Rules
+
+Before creating transactions, be aware of the following validation rules:
+
+1. **Salary and Supermarket Exclusion:** A transaction cannot have both a "salary" tag and a "supermarket" tag (case-insensitive).
+2. **Income and Expense Exclusion:** A transaction cannot have both INCOME and EXPENSE tag types.
+
+These rules apply to both transaction creation and updates.
+
+### CREATE - Create a new transaction (EXPENSE)
+
+**Valid Example:**
 ```http
 POST http://localhost:8080/api/transactions
 Authorization: Bearer YOUR_JWT_TOKEN
@@ -172,11 +191,11 @@ Content-Type: application/json
 
 {
   "sourceId": 1,
-  "tagIds": [1, 2],
+  "tagIds": [2],
   "amount": 45.50,
   "title": "Weekly Groceries",
-  "description": "Supermarket shopping for the week",
-  "date": "2024-01-15",
+  "description": "Food shopping for the week",
+  "date": "2025-12-15",
   "type": "EXPENSE"
 }
 ```
@@ -187,13 +206,98 @@ Content-Type: application/json
   "id": 1,
   "sourceId": 1,
   "sourceName": "Bank Debit Card",
-  "tagIds": [1, 2],
-  "tagNames": ["Groceries", "Food"],
+  "tagIds": [2],
+  "tagNames": ["Food"],
   "amount": 45.50,
   "title": "Weekly Groceries",
-  "description": "Supermarket shopping for the week",
-  "date": "2024-01-15",
+  "description": "Food shopping for the week",
+  "date": "2025-12-15",
   "type": "EXPENSE"
+}
+```
+
+### CREATE - Create a new transaction (INCOME)
+
+**Valid Example:**
+```http
+POST http://localhost:8080/api/transactions
+Authorization: Bearer YOUR_JWT_TOKEN
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [3],
+  "amount": 3000.00,
+  "title": "Monthly Salary",
+  "description": "Salary payment for December",
+  "date": "2025-12-01",
+  "type": "INCOME"
+}
+```
+
+**Response (201 Created):**
+```json
+{
+  "id": 2,
+  "sourceId": 1,
+  "sourceName": "Bank Debit Card",
+  "tagIds": [3],
+  "tagNames": ["Salary"],
+  "amount": 3000.00,
+  "title": "Monthly Salary",
+  "description": "Salary payment for December",
+  "date": "2025-12-01",
+  "type": "INCOME"
+}
+```
+
+### CREATE - Invalid Transaction Examples
+
+**Example 1: Salary + Supermarket (Invalid)**
+```http
+POST http://localhost:8080/api/transactions
+Authorization: Bearer YOUR_JWT_TOKEN
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [1, 3],
+  "amount": 100.00,
+  "title": "Invalid Transaction",
+  "description": "This should fail validation",
+  "date": "2025-12-15",
+  "type": "EXPENSE"
+}
+```
+
+**Response (400 Bad Request):**
+```json
+{
+  "message": "A transaction cannot have both salary tag and supermarket tag"
+}
+```
+
+**Example 2: INCOME + EXPENSE tags (Invalid)**
+```http
+POST http://localhost:8080/api/transactions
+Authorization: Bearer YOUR_JWT_TOKEN
+Content-Type: application/json
+
+{
+  "sourceId": 1,
+  "tagIds": [2, 3],
+  "amount": 200.00,
+  "title": "Invalid Transaction",
+  "description": "This should fail validation",
+  "date": "2025-12-15",
+  "type": "EXPENSE"
+}
+```
+
+**Response (400 Bad Request):**
+```json
+{
+  "message": "A transaction cannot have both income and expense tags"
 }
 ```
 
@@ -214,8 +318,8 @@ Authorization: Bearer YOUR_JWT_TOKEN
     "tagNames": ["Groceries", "Food"],
     "amount": 45.50,
     "title": "Weekly Groceries",
-    "description": "Supermarket shopping for the week",
-    "date": "2024-01-15",
+    "description": "Food shopping for the week",
+    "date": "2025-12-15",
     "type": "EXPENSE"
   }
 ]
@@ -223,13 +327,13 @@ Authorization: Bearer YOUR_JWT_TOKEN
 
 ### READ - Get transactions filtered by date range
 ```http
-GET http://localhost:8080/api/transactions?startDate=2024-01-01&endDate=2024-01-31
+GET http://localhost:8080/api/transactions?startDate=2025-12-01&endDate=2025-12-31
 Authorization: Bearer YOUR_JWT_TOKEN
 ```
 
 ### READ - Get transactions filtered by tags
 ```http
-GET http://localhost:8080/api/transactions?tagIds=1,2
+GET http://localhost:8080/api/transactions?tagIds=2
 Authorization: Bearer YOUR_JWT_TOKEN
 ```
 
@@ -245,12 +349,12 @@ Authorization: Bearer YOUR_JWT_TOKEN
   "id": 1,
   "sourceId": 1,
   "sourceName": "Bank Debit Card",
-  "tagIds": [1, 2],
-  "tagNames": ["Groceries", "Food"],
+  "tagIds": [2],
+  "tagNames": ["Food"],
   "amount": 45.50,
   "title": "Weekly Groceries",
-  "description": "Supermarket shopping for the week",
-  "date": "2024-01-15",
+  "description": "Food shopping for the week",
+  "date": "2025-12-15",
   "type": "EXPENSE"
 }
 ```
@@ -273,12 +377,12 @@ Content-Type: application/json
   "id": 1,
   "sourceId": 1,
   "sourceName": "Bank Debit Card",
-  "tagIds": [1, 2],
-  "tagNames": ["Groceries", "Food"],
+  "tagIds": [2],
+  "tagNames": ["Food"],
   "amount": 50.00,
   "title": "Weekly Groceries",
   "description": "Updated description - larger shopping trip",
-  "date": "2024-01-15",
+  "date": "2025-12-15",
   "type": "EXPENSE"
 }
 ```
@@ -402,7 +506,7 @@ This is a complex query that calculates total spending per tag and source for a 
 
 ### Get monthly spending report by tag and source
 ```http
-GET http://localhost:8080/api/reports/monthly-spending?month=2024-01
+GET http://localhost:8080/api/reports/monthly-spending?month=2025-12
 Authorization: Bearer YOUR_JWT_TOKEN
 ```
 
@@ -459,11 +563,23 @@ curl -X POST http://localhost:8080/api/auth/login \
 
 ### Tag Operations
 ```bash
-# Create tag
+# Create tag (EXPENSE)
 curl -X POST http://localhost:8080/api/users/1/tags \
   -H "Authorization: Bearer YOUR_JWT_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Groceries","type":"EXPENSE","color":"#FF5733","icon":"🛒"}'
+
+# Create another tag (EXPENSE)
+curl -X POST http://localhost:8080/api/users/1/tags \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Food","type":"EXPENSE","color":"#FFC107","icon":"🍔"}'
+
+# Create INCOME tag
+curl -X POST http://localhost:8080/api/users/1/tags \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Salary","type":"INCOME","color":"#28A745","icon":"💰"}'
 
 # Get all tags
 curl -X GET http://localhost:8080/api/users/1/tags \
@@ -486,11 +602,17 @@ curl -X DELETE http://localhost:8080/api/users/1/tags/1 \
 
 ### Transaction Operations
 ```bash
-# Create transaction
+# Create valid EXPENSE transaction
 curl -X POST http://localhost:8080/api/transactions \
   -H "Authorization: Bearer YOUR_JWT_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"sourceId":1,"tagIds":[1,2],"amount":45.50,"title":"Weekly Groceries","description":"Supermarket shopping","date":"2024-01-15","type":"EXPENSE"}'
+  -d '{"sourceId":1,"tagIds":[2],"amount":45.50,"title":"Weekly Groceries","description":"Food shopping","date":"2025-12-15","type":"EXPENSE"}'
+
+# Create valid INCOME transaction
+curl -X POST http://localhost:8080/api/transactions \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"sourceId":1,"tagIds":[3],"amount":3000.00,"title":"Monthly Salary","description":"Salary payment","date":"2025-12-01","type":"INCOME"}'
 
 # Get all transactions
 curl -X GET http://localhost:8080/api/transactions \
@@ -509,6 +631,18 @@ curl -X PUT http://localhost:8080/api/transactions/1 \
 # Delete transaction
 curl -X DELETE http://localhost:8080/api/transactions/1 \
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
+
+# Example: Invalid transaction (Salary + Supermarket) - will fail
+curl -X POST http://localhost:8080/api/transactions \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"sourceId":1,"tagIds":[1,3],"amount":100.00,"title":"Invalid","description":"This will fail","date":"2025-12-15","type":"EXPENSE"}'
+
+# Example: Invalid transaction (INCOME + EXPENSE tags) - will fail
+curl -X POST http://localhost:8080/api/transactions \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"sourceId":1,"tagIds":[2,3],"amount":200.00,"title":"Invalid","description":"This will fail","date":"2025-12-15","type":"EXPENSE"}'
 ```
 
 ### Source Operations
@@ -541,7 +675,7 @@ curl -X DELETE http://localhost:8080/api/sources/1 \
 ### Complex Query
 ```bash
 # Get monthly spending report
-curl -X GET "http://localhost:8080/api/reports/monthly-spending?month=2024-01" \
+curl -X GET "http://localhost:8080/api/reports/monthly-spending?month=2025-12" \
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
 ```
 
@@ -553,9 +687,9 @@ curl -X GET "http://localhost:8080/api/reports/monthly-spending?month=2024-01" \
 
 2. **User ID:** For tag operations, the user ID is specified in the URL path (`/api/users/{userId}/tags`). For transactions and sources, the user ID is automatically extracted from the JWT token.
 
-3. **Date Format:** Dates should be in ISO format: `YYYY-MM-DD` (e.g., `2024-01-15`).
+3. **Date Format:** Dates should be in ISO format: `YYYY-MM-DD` (e.g., `2025-12-15`).
 
-4. **Month Format:** For the monthly spending report, use format: `YYYY-MM` (e.g., `2024-01`).
+4. **Month Format:** For the monthly spending report, use format: `YYYY-MM` (e.g., `2025-12`).
 
 5. **Tag Types:** Valid values are `EXPENSE` or `INCOME`.
 
@@ -563,8 +697,14 @@ curl -X GET "http://localhost:8080/api/reports/monthly-spending?month=2024-01" \
 
 7. **Multi-tag Support:** Transactions can have multiple tags. Provide an array of tag IDs in the `tagIds` field.
 
-8. **Error Responses:** 
-   - `400 Bad Request` - Invalid input data
+8. **Transaction Tag Validation Rules:**
+   - A transaction **cannot** have both a "salary" tag and a "supermarket" tag (case-insensitive).
+   - A transaction **cannot** have both INCOME and EXPENSE tag types.
+   - These rules apply to both transaction creation and updates.
+   - Violations will result in a `400 Bad Request` error with a descriptive message.
+
+9. **Error Responses:** 
+   - `400 Bad Request` - Invalid input data (including tag validation violations)
    - `401 Unauthorized` - Missing or invalid token
    - `404 Not Found` - Resource not found
    - `204 No Content` - Successful deletion

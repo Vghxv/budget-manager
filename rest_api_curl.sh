@@ -100,15 +100,15 @@ if [ -z "$TAG_ID" ] || [ "$TAG_ID" = "null" ]; then
   TAG_ID=$(echo "$TAG_CREATE_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | cut -d':' -f2)
 fi
 
-echo "--- CREATE: Create another tag (INCOME) ---"
+echo "--- CREATE: Create another tag (EXPENSE) ---"
 TAG2_CREATE_RESPONSE=$(curl -s -X POST "${BASE_URL}/users/${USER_ID}/tags" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Salary",
-    "type": "INCOME",
-    "color": "#28A745",
-    "icon": "💰"
+    "name": "Food",
+    "type": "EXPENSE",
+    "color": "#FFC107",
+    "icon": "🍔"
   }')
 echo "$TAG2_CREATE_RESPONSE" | jq '.' 2>/dev/null || echo "$TAG2_CREATE_RESPONSE"
 echo ""
@@ -117,6 +117,25 @@ echo ""
 TAG2_ID=$(echo "$TAG2_CREATE_RESPONSE" | jq -r '.id' 2>/dev/null)
 if [ -z "$TAG2_ID" ] || [ "$TAG2_ID" = "null" ]; then
   TAG2_ID=$(echo "$TAG2_CREATE_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | cut -d':' -f2)
+fi
+
+echo "--- CREATE: Create INCOME tag (Salary) ---"
+TAG3_CREATE_RESPONSE=$(curl -s -X POST "${BASE_URL}/users/${USER_ID}/tags" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Salary",
+    "type": "INCOME",
+    "color": "#28A745",
+    "icon": "💰"
+  }')
+echo "$TAG3_CREATE_RESPONSE" | jq '.' 2>/dev/null || echo "$TAG3_CREATE_RESPONSE"
+echo ""
+
+# Extract third tag ID (Salary - INCOME)
+TAG3_ID=$(echo "$TAG3_CREATE_RESPONSE" | jq -r '.id' 2>/dev/null)
+if [ -z "$TAG3_ID" ] || [ "$TAG3_ID" = "null" ]; then
+  TAG3_ID=$(echo "$TAG3_CREATE_RESPONSE" | grep -o '"id":[0-9]*' | head -1 | cut -d':' -f2)
 fi
 
 echo "--- READ: Get all tags for user ---"
@@ -136,7 +155,7 @@ if [ -n "$TAG_ID" ] && [ "$TAG_ID" != "null" ]; then
   echo ""
 
   echo "--- UPDATE: Update tag with ID ${TAG_ID} ---"
-  curl -s -X PUT "${BASE_URL}/users/${USER_ID}/tags/${TAG_ID}" \
+  TAG_UPDATE_RESPONSE=$(curl -s -X PUT "${BASE_URL}/users/${USER_ID}/tags/${TAG_ID}" \
     -H "Authorization: Bearer ${TOKEN}" \
     -H "Content-Type: application/json" \
     -d '{
@@ -144,8 +163,12 @@ if [ -n "$TAG_ID" ] && [ "$TAG_ID" != "null" ]; then
       "type": "EXPENSE",
       "color": "#FF0000",
       "icon": "🏪"
-    }' | jq '.' 2>/dev/null || cat
+    }')
+  echo "$TAG_UPDATE_RESPONSE" | jq '.' 2>/dev/null || echo "$TAG_UPDATE_RESPONSE"
   echo ""
+  
+  # After update, TAG_ID now refers to "Supermarket" tag
+  # Note: We won't use this with Salary tag to avoid validation error
 
   echo "--- DELETE: Delete tag with ID ${TAG_ID} (commented out to keep data for other operations) ---"
 else
@@ -248,37 +271,101 @@ echo "ENTITY 2: TRANSACTION - CRUD Operations"
 echo "=========================================="
 echo ""
 
-echo "--- CREATE: Create a new transaction ---"
-# Use extracted source ID and tag IDs if available, otherwise use defaults
-if [ -n "$SOURCE_ID" ] && [ "$SOURCE_ID" != "null" ] && [ -n "$TAG_ID" ] && [ "$TAG_ID" != "null" ] && [ -n "$TAG2_ID" ] && [ "$TAG2_ID" != "null" ]; then
+echo "--- CREATE: Create a new transaction (EXPENSE with valid tags) ---"
+# Use extracted source ID and tag IDs if available
+# Note: Using TAG2_ID (Food - EXPENSE) only, avoiding Supermarket+Salary combination
+# and avoiding INCOME+EXPENSE combination
+if [ -n "$SOURCE_ID" ] && [ "$SOURCE_ID" != "null" ] && [ -n "$TAG2_ID" ] && [ "$TAG2_ID" != "null" ]; then
   TRANSACTION_CREATE_RESPONSE=$(curl -s -X POST "${BASE_URL}/transactions" \
     -H "Authorization: Bearer ${TOKEN}" \
     -H "Content-Type: application/json" \
     -d "{
       \"sourceId\": ${SOURCE_ID},
-      \"tagIds\": [${TAG_ID}, ${TAG2_ID}],
+      \"tagIds\": [${TAG2_ID}],
       \"amount\": 45.50,
       \"title\": \"Weekly Groceries\",
-      \"description\": \"Supermarket shopping for the week\",
+      \"description\": \"Food shopping for the week\",
       \"date\": \"2025-12-15\",
       \"type\": \"EXPENSE\"
     }")
 else
-  echo "Warning: Using default IDs (sourceId=1, tagIds=[1,2]) - transaction may fail if these don't exist"
+  echo "Warning: Using default IDs (sourceId=1, tagIds=[2]) - transaction may fail if these don't exist"
   TRANSACTION_CREATE_RESPONSE=$(curl -s -X POST "${BASE_URL}/transactions" \
     -H "Authorization: Bearer ${TOKEN}" \
     -H "Content-Type: application/json" \
     -d '{
       "sourceId": 1,
-      "tagIds": [1, 2],
+      "tagIds": [2],
       "amount": 45.50,
       "title": "Weekly Groceries",
-      "description": "Supermarket shopping for the week",
+      "description": "Food shopping for the week",
       "date": "2025-12-15",
       "type": "EXPENSE"
     }')
 fi
 echo "$TRANSACTION_CREATE_RESPONSE" | jq '.' 2>/dev/null || echo "$TRANSACTION_CREATE_RESPONSE"
+echo ""
+
+echo "--- DEMO: Attempt to create invalid transaction (Salary + Supermarket) ---"
+echo "This should fail with validation error: 'A transaction cannot have both salary tag and supermarket tag'"
+if [ -n "$SOURCE_ID" ] && [ "$SOURCE_ID" != "null" ] && [ -n "$TAG_ID" ] && [ "$TAG_ID" != "null" ] && [ -n "$TAG3_ID" ] && [ "$TAG3_ID" != "null" ]; then
+  INVALID_TRANSACTION_RESPONSE=$(curl -s -X POST "${BASE_URL}/transactions" \
+    -H "Authorization: Bearer ${TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d "{
+      \"sourceId\": ${SOURCE_ID},
+      \"tagIds\": [${TAG_ID}, ${TAG3_ID}],
+      \"amount\": 100.00,
+      \"title\": \"Invalid Transaction\",
+      \"description\": \"This should fail validation\",
+      \"date\": \"2025-12-15\",
+      \"type\": \"EXPENSE\"
+    }")
+  echo "$INVALID_TRANSACTION_RESPONSE" | jq '.' 2>/dev/null || echo "$INVALID_TRANSACTION_RESPONSE"
+else
+  echo "Skipped: Required tag IDs not available"
+fi
+echo ""
+
+echo "--- DEMO: Attempt to create invalid transaction (INCOME + EXPENSE tags) ---"
+echo "This should fail with validation error: 'A transaction cannot have both income and expense tags'"
+if [ -n "$SOURCE_ID" ] && [ "$SOURCE_ID" != "null" ] && [ -n "$TAG2_ID" ] && [ "$TAG2_ID" != "null" ] && [ -n "$TAG3_ID" ] && [ "$TAG3_ID" != "null" ]; then
+  INVALID_TRANSACTION2_RESPONSE=$(curl -s -X POST "${BASE_URL}/transactions" \
+    -H "Authorization: Bearer ${TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d "{
+      \"sourceId\": ${SOURCE_ID},
+      \"tagIds\": [${TAG2_ID}, ${TAG3_ID}],
+      \"amount\": 200.00,
+      \"title\": \"Invalid Transaction\",
+      \"description\": \"This should fail validation\",
+      \"date\": \"2025-12-15\",
+      \"type\": \"EXPENSE\"
+    }")
+  echo "$INVALID_TRANSACTION2_RESPONSE" | jq '.' 2>/dev/null || echo "$INVALID_TRANSACTION2_RESPONSE"
+else
+  echo "Skipped: Required tag IDs not available"
+fi
+echo ""
+
+echo "--- CREATE: Create a valid INCOME transaction (with Salary tag) ---"
+if [ -n "$SOURCE_ID" ] && [ "$SOURCE_ID" != "null" ] && [ -n "$TAG3_ID" ] && [ "$TAG3_ID" != "null" ]; then
+  INCOME_TRANSACTION_RESPONSE=$(curl -s -X POST "${BASE_URL}/transactions" \
+    -H "Authorization: Bearer ${TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d "{
+      \"sourceId\": ${SOURCE_ID},
+      \"tagIds\": [${TAG3_ID}],
+      \"amount\": 3000.00,
+      \"title\": \"Monthly Salary\",
+      \"description\": \"Salary payment for December\",
+      \"date\": \"2025-12-01\",
+      \"type\": \"INCOME\"
+    }")
+  echo "$INCOME_TRANSACTION_RESPONSE" | jq '.' 2>/dev/null || echo "$INCOME_TRANSACTION_RESPONSE"
+else
+  echo "Skipped: Required IDs not available"
+fi
 echo ""
 
 # Extract transaction ID from the create response
@@ -298,13 +385,13 @@ curl -s -X GET "${BASE_URL}/transactions?startDate=2025-12-01&endDate=2025-12-31
 echo ""
 
 # Use extracted tag IDs for filtering if available
-if [ -n "$TAG_ID" ] && [ "$TAG_ID" != "null" ] && [ -n "$TAG2_ID" ] && [ "$TAG2_ID" != "null" ]; then
-  echo "--- READ: Get transactions filtered by tags (tag IDs = ${TAG_ID},${TAG2_ID}) ---"
-  curl -s -X GET "${BASE_URL}/transactions?tagIds=${TAG_ID},${TAG2_ID}" \
+if [ -n "$TAG2_ID" ] && [ "$TAG2_ID" != "null" ]; then
+  echo "--- READ: Get transactions filtered by tags (tag ID = ${TAG2_ID}) ---"
+  curl -s -X GET "${BASE_URL}/transactions?tagIds=${TAG2_ID}" \
     -H "Authorization: Bearer ${TOKEN}" | jq '.' 2>/dev/null || cat
 else
-  echo "--- READ: Get transactions filtered by tags (using default tag IDs = 1,2) ---"
-  curl -s -X GET "${BASE_URL}/transactions?tagIds=1,2" \
+  echo "--- READ: Get transactions filtered by tags (using default tag ID = 2) ---"
+  curl -s -X GET "${BASE_URL}/transactions?tagIds=2" \
     -H "Authorization: Bearer ${TOKEN}" | jq '.' 2>/dev/null || cat
 fi
 echo ""
