@@ -19,10 +19,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+import org.mockito.ArgumentCaptor;
+
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @WebMvcTest(UserController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -49,7 +52,8 @@ class UserControllerTest {
         request.setPassword("password123");
         
         UserResponse response = new UserResponse(1L, "newuser", "new@example.com", LocalDateTime.now(), 2);
-        when(userService.register(any(RegisterRequest.class))).thenReturn(response);
+        ArgumentCaptor<RegisterRequest> requestCaptor = ArgumentCaptor.forClass(RegisterRequest.class);
+        when(userService.register(requestCaptor.capture())).thenReturn(response);
         
         mockMvc.perform(post("/api/users")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
@@ -60,6 +64,11 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.email").value("new@example.com"));
         
         verify(userService).register(any(RegisterRequest.class));
+        
+        RegisterRequest capturedRequest = requestCaptor.getValue();
+        assertEquals("newuser", capturedRequest.getUsername());
+        assertEquals("new@example.com", capturedRequest.getEmail());
+        assertEquals("password123", capturedRequest.getPassword());
     }
     
     @Test

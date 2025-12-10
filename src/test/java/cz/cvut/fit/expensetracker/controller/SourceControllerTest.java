@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @WebMvcTest(SourceController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -91,12 +92,25 @@ class SourceControllerTest {
         SourceResponse response = new SourceResponse(1L, 1L, "Credit Card", "credit-card", "#E74C3C", LocalDateTime.now());
         when(sourceService.createSource(eq(1L), any(SourceRequest.class))).thenReturn(response);
         
-        mockMvc.perform(post("/api/sources")
+        String responseJson = mockMvc.perform(post("/api/sources")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Credit Card"))
-                .andExpect(jsonPath("$.icon").value("credit-card"));
+                .andExpect(jsonPath("$.icon").value("credit-card"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        SourceResponse actualResponse = objectMapper.readValue(responseJson, SourceResponse.class);
+        
+        // Verify request data matches response data
+        assertEquals(request.getName(), actualResponse.getName(), 
+                "Name in request should match name in response");
+        assertEquals(request.getIcon(), actualResponse.getIcon(), 
+                "Icon in request should match icon in response");
+        assertEquals(request.getColor(), actualResponse.getColor(), 
+                "Color in request should match color in response");
     }
     
     @Test
@@ -110,11 +124,24 @@ class SourceControllerTest {
         SourceResponse response = new SourceResponse(1L, 1L, "Updated Card", "card", "#FF0000", LocalDateTime.now());
         when(sourceService.updateSource(eq(1L), eq(1L), any(SourceRequest.class))).thenReturn(response);
         
-        mockMvc.perform(put("/api/sources/1")
+        String responseJson = mockMvc.perform(put("/api/sources/1")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .content(Objects.requireNonNull(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Updated Card"));
+                .andExpect(jsonPath("$.name").value("Updated Card"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        
+        SourceResponse actualResponse = objectMapper.readValue(responseJson, SourceResponse.class);
+        
+        // Verify request data matches response data
+        assertEquals(request.getName(), actualResponse.getName(), 
+                "Name in request should match name in response");
+        assertEquals(request.getIcon(), actualResponse.getIcon(), 
+                "Icon in request should match icon in response");
+        assertEquals(request.getColor(), actualResponse.getColor(), 
+                "Color in request should match color in response");
     }
     
     @Test
