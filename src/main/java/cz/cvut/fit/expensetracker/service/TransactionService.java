@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.stream.Collectors;
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
@@ -90,6 +91,9 @@ public class TransactionService {
         if (tagIds == null) {
             throw new IllegalArgumentException("Tag IDs are required");
         }
+        
+        // Fetch all tags and validate
+        List<Tag> tags = new ArrayList<>();
         for (Long tagId : tagIds) {
             if (tagId == null) {
                 throw new IllegalArgumentException("Tag ID cannot be null");
@@ -100,7 +104,14 @@ public class TransactionService {
             if (!Objects.equals(tag.getUser().getId(), userId)) {
                 throw new IllegalArgumentException("Tag not found: " + tagId);
             }
-
+            tags.add(tag);
+        }
+        
+        // Validate tag rules
+        validateTagRules(tags);
+        
+        // Create transaction-tag associations
+        for (Tag tag : tags) {
             TransactionTag transactionTag = new TransactionTag();
             transactionTag.setTransaction(transaction);
             transactionTag.setTag(tag);
@@ -143,6 +154,9 @@ public class TransactionService {
         if (tagIds == null) {
             throw new IllegalArgumentException("Tag IDs are required");
         }
+        
+        // Fetch all tags and validate
+        List<Tag> tags = new ArrayList<>();
         for (Long tagId : tagIds) {
             if (tagId == null) {
                 throw new IllegalArgumentException("Tag ID cannot be null");
@@ -153,7 +167,14 @@ public class TransactionService {
             if (!Objects.equals(tag.getUser().getId(), userId)) {
                 throw new IllegalArgumentException("Tag not found: " + tagId);
             }
-
+            tags.add(tag);
+        }
+        
+        // Validate tag rules
+        validateTagRules(tags);
+        
+        // Create transaction-tag associations
+        for (Tag tag : tags) {
             TransactionTag transactionTag = new TransactionTag();
             transactionTag.setTransaction(transaction);
             transactionTag.setTag(tag);
@@ -220,7 +241,8 @@ public class TransactionService {
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
             
-            // Validate that all tags belong to the same type as the transaction
+            // Fetch all tags and validate
+            List<Tag> tags = new ArrayList<>();
             for (Long tagId : deduplicatedTagIds) {
                 if (tagId == null) {
                     throw new IllegalArgumentException("Tag ID cannot be null");
@@ -237,17 +259,17 @@ public class TransactionService {
                     (tag.getType() == Tag.TagType.INCOME && originalType != Transaction.TransactionType.INCOME)) {
                     throw new IllegalArgumentException("Cannot assign a tag of type " + tag.getType() + " to a transaction of type " + originalType);
                 }
+                tags.add(tag);
             }
+            
+            // Validate tag rules
+            validateTagRules(tags);
 
             // Delete existing tags and create new ones
             // Use @Modifying with flushAutomatically=true to ensure delete executes before inserts
             transactionTagRepository.deleteByTransactionId(transactionId);
             
-            for (Long tagId : deduplicatedTagIds) {
-                Long nonNullTagId = Objects.requireNonNull(tagId, "Tag ID cannot be null");
-                Tag tag = tagRepository.findById(nonNullTagId)
-                        .orElseThrow(() -> new IllegalArgumentException("Tag not found: " + nonNullTagId));
-
+            for (Tag tag : tags) {
                 TransactionTag transactionTag = new TransactionTag();
                 transactionTag.setTransaction(transaction);
                 transactionTag.setTag(tag);
@@ -280,6 +302,46 @@ public class TransactionService {
                 transaction.getDate(),
                 transaction.getType()
         );
+    }
+
+    /**
+     * Validates tag rules for transactions:
+     * 1. A transaction cannot have both "salary" and "supermarket" tags
+     * 2. A transaction cannot have both INCOME and EXPENSE tag types
+     */
+    private void validateTagRules(@NonNull List<Tag> tags) {
+        if (tags == null || tags.isEmpty()) {
+            return;
+        }
+
+        boolean hasSalary = false;
+        boolean hasSupermarket = false;
+        boolean hasIncome = false;
+        boolean hasExpense = false;
+
+        for (Tag tag : tags) {
+            String tagName = tag.getName().toLowerCase();
+            if (tagName.equals("salary")) {
+                hasSalary = true;
+            }
+            if (tagName.equals("supermarket")) {
+                hasSupermarket = true;
+            }
+            if (tag.getType() == Tag.TagType.INCOME) {
+                hasIncome = true;
+            }
+            if (tag.getType() == Tag.TagType.EXPENSE) {
+                hasExpense = true;
+            }
+        }
+
+        if (hasSalary && hasSupermarket) {
+            throw new IllegalArgumentException("A transaction cannot have both salary tag and supermarket tag");
+        }
+
+        if (hasIncome && hasExpense) {
+            throw new IllegalArgumentException("A transaction cannot have both income and expense tags");
+        }
     }
 }
 
