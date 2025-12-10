@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import Fuse from 'fuse.js';
 import { Button, Card, Input } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { transactionApi, tagApi, sourceApi, favoriteApi } from '../services/api';
@@ -18,6 +19,7 @@ export const TransactionsScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [selectedTagFilters, setSelectedTagFilters] = useState<number[]>([]);
   const [selectedSourceFilters, setSelectedSourceFilters] = useState<number[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   type TransactionFormState = {
     title: string;
@@ -552,14 +554,84 @@ export const TransactionsScreen: React.FC = () => {
   };
 
   const filteredTransactions = useMemo(() => {
-    return transactions.filter(transaction => {
+    let filtered = transactions.filter(transaction => {
       const matchesTagFilter = selectedTagFilters.length === 0 || 
         (Array.isArray(transaction.tagIds) && transaction.tagIds.some(id => selectedTagFilters.includes(id)));
       const matchesSourceFilter = selectedSourceFilters.length === 0 || 
         selectedSourceFilters.includes(transaction.sourceId);
       return matchesTagFilter && matchesSourceFilter;
     });
-  }, [transactions, selectedTagFilters, selectedSourceFilters]);
+
+    // Apply fuzzy search filter if query exists
+    if (searchQuery.trim()) {
+      const query = searchQuery.trim();
+      
+      // Configure Fuse.js for fuzzy search
+      const fuse = new Fuse(filtered, {
+        keys: [
+          { name: 'title', weight: 0.7 }, // Title matches are more important
+          { name: 'description', weight: 0.3 }, // Description matches are less important
+        ],
+        threshold: 0.4, // 0 = perfect match, 1 = match anything (0.4 = allow some typos)
+        ignoreLocation: true, // Match anywhere in the string
+        includeScore: true, // Include match scores
+        minMatchCharLength: 1, // Minimum characters to match
+      });
+      
+      const searchResults = fuse.search(query);
+      
+      // Map results and calculate relevance
+      filtered = searchResults
+        .map(({ item: transaction, score }) => {
+          // Fuse score: 0 = perfect match, 1 = no match
+          // Lower score = better match
+          // Convert to relevance score (higher = better)
+          const normalizedScore = score !== undefined ? 1 - score : 0;
+          
+          // Check which fields matched for additional relevance boost
+          const title = (transaction.title || '').toLowerCase();
+          const description = (transaction.description || '').toLowerCase();
+          const queryLower = query.toLowerCase();
+          
+          const titleMatch = title.includes(queryLower);
+          const descriptionMatch = description.includes(queryLower);
+          
+          // Boost relevance if exact substring match
+          let relevanceBoost = 0;
+          if (titleMatch && descriptionMatch) {
+            relevanceBoost = 0.3; // Both fields have exact match
+          } else if (titleMatch) {
+            relevanceBoost = 0.2; // Title has exact match
+          } else if (descriptionMatch) {
+            relevanceBoost = 0.1; // Description has exact match
+          }
+          
+          const finalRelevance = normalizedScore + relevanceBoost;
+          
+          return { transaction, relevance: finalRelevance };
+        })
+        .sort((a, b) => {
+          // Sort by relevance (descending)
+          if (Math.abs(b.relevance - a.relevance) > 0.001) {
+            return b.relevance - a.relevance;
+          }
+          // If same relevance, sort by date (most recent first)
+          const dateA = new Date(a.transaction.date).getTime();
+          const dateB = new Date(b.transaction.date).getTime();
+          return dateB - dateA;
+        })
+        .map(({ transaction }) => transaction);
+    } else {
+      // If no search query, sort by date (most recent first)
+      filtered = [...filtered].sort((a, b) => {
+        const dateA = new Date(a.date).getTime();
+        const dateB = new Date(b.date).getTime();
+        return dateB - dateA;
+      });
+    }
+
+    return filtered;
+  }, [transactions, selectedTagFilters, selectedSourceFilters, searchQuery]);
 
   if (loading) {
     return (
@@ -599,12 +671,21 @@ export const TransactionsScreen: React.FC = () => {
       </div>
 
       <div className="flex-1 overflow-auto p-5">
-        <div className="mb-4">
+        <div className="mb-4 flex gap-3 items-center">
           <Button
             title="Add Transaction"
             onPress={openCreateModal}
             disabled={!canManageTransactions}
           />
+          <div className="flex-1 max-w-md">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search transactions by title or description..."
+              className="w-full px-4 py-3.5 border border-gray-300 rounded-xl text-base bg-white focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-all duration-200"
+            />
+          </div>
         </div>
         {!canManageTransactions && (
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-5">
