@@ -2,8 +2,8 @@
 
 # REST API Demo using curl
 # CRUD Operations for 3 Entities (Tag, Transaction, Source) + Complex Query
-# 
-# Usage: 
+#
+# Usage:
 #   1. Make the script executable: chmod +x REST_API_CURL_DEMO.sh
 #   2. Run: ./REST_API_CURL_DEMO.sh
 #   3. Or copy individual commands as needed
@@ -260,7 +260,7 @@ if [ -n "$SOURCE_ID" ] && [ "$SOURCE_ID" != "null" ] && [ -n "$TAG_ID" ] && [ "$
       \"amount\": 45.50,
       \"title\": \"Weekly Groceries\",
       \"description\": \"Supermarket shopping for the week\",
-      \"date\": \"2024-01-15\",
+      \"date\": \"2025-12-15\",
       \"type\": \"EXPENSE\"
     }")
 else
@@ -274,7 +274,7 @@ else
       "amount": 45.50,
       "title": "Weekly Groceries",
       "description": "Supermarket shopping for the week",
-      "date": "2024-01-15",
+      "date": "2025-12-15",
       "type": "EXPENSE"
     }')
 fi
@@ -293,7 +293,7 @@ curl -s -X GET "${BASE_URL}/transactions" \
 echo ""
 
 echo "--- READ: Get transactions filtered by date range ---"
-curl -s -X GET "${BASE_URL}/transactions?startDate=2024-01-01&endDate=2024-01-31" \
+curl -s -X GET "${BASE_URL}/transactions?startDate=2025-12-01&endDate=2025-12-31" \
   -H "Authorization: Bearer ${TOKEN}" | jq '.' 2>/dev/null || cat
 echo ""
 
@@ -354,11 +354,10 @@ echo "--- Complex Query: Get monthly spending report by tag and source ---"
 echo "This query calculates total spending per tag and source for a user within a specific month."
 echo "It handles multi-tag transactions and groups results by tag and source."
 echo ""
-curl -s -X GET "${BASE_URL}/reports/monthly-spending?month=2024-01" \
+curl -s -X GET "${BASE_URL}/reports/monthly-spending?month=2025-12" \
   -H "Authorization: Bearer ${TOKEN}" | jq '.' 2>/dev/null || cat
 echo ""
 
 echo "=========================================="
 echo "Demo completed!"
 echo "=========================================="
-
