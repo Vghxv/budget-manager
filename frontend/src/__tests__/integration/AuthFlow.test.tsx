@@ -22,6 +22,15 @@ vi.mock('../../services/api', () => ({
     getProfile: vi.fn(),
     updateProfile: vi.fn(),
   },
+  transactionApi: {
+    getAll: vi.fn(),
+  },
+  sourceApi: {
+    getAll: vi.fn(),
+  },
+  tagApi: {
+    getAll: vi.fn(),
+  },
 }));
 
 describe('AuthFlow Integration', () => {
@@ -48,6 +57,10 @@ describe('AuthFlow Integration', () => {
       token: 'token123',
     });
 
+    (api.transactionApi.getAll as any).mockResolvedValue([]);
+    (api.sourceApi.getAll as any).mockResolvedValue([]);
+    (api.tagApi.getAll as any).mockResolvedValue([]);
+
     (useAuth as any).mockReturnValue({
       user: { id: 1, username: 'testuser' },
       login: mockLogin,
@@ -69,6 +82,10 @@ describe('AuthFlow Integration', () => {
       user: { id: 1, username: 'newuser' },
       token: 'token123',
     });
+
+    (api.transactionApi.getAll as any).mockResolvedValue([]);
+    (api.sourceApi.getAll as any).mockResolvedValue([]);
+    (api.tagApi.getAll as any).mockResolvedValue([]);
 
     (useAuth as any).mockReturnValue({
       user: { id: 1, username: 'newuser' },

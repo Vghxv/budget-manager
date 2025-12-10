@@ -345,5 +345,356 @@ describe('API Services', () => {
     // because the mock axios in test setup doesn't use interceptors
     // The interceptor is set up on the real axios instance and works in production
   });
+
+  describe('userApi error handling', () => {
+    it('handles 404 error when getting profile', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/users/999', () => {
+          return HttpResponse.json({ message: 'User not found' }, { status: 404 });
+        })
+      );
+
+      await expect(userApi.getProfile(999)).rejects.toThrow();
+    });
+
+    it('handles 403 error when updating profile', async () => {
+      server.use(
+        http.put('http://localhost:8080/api/users/999', () => {
+          return HttpResponse.json({ message: 'Unauthorized' }, { status: 403 });
+        })
+      );
+
+      await expect(userApi.updateProfile(999, { username: 'test' })).rejects.toThrow();
+    });
+
+    it('handles network error during registration', async () => {
+      server.use(
+        http.post('http://localhost:8080/api/users', () => {
+          return HttpResponse.error();
+        })
+      );
+
+      await expect(
+        userApi.register({
+          username: 'test',
+          email: 'test@example.com',
+          password: 'password',
+        })
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('tagApi error handling', () => {
+    it('handles 404 error when getting tag by id', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/users/1/tags/999', () => {
+          return HttpResponse.json({ message: 'Tag not found' }, { status: 404 });
+        })
+      );
+
+      await expect(tagApi.getById(1, 999)).rejects.toThrow();
+    });
+
+    it('handles 403 error when creating tag', async () => {
+      server.use(
+        http.post('http://localhost:8080/api/users/999/tags', () => {
+          return HttpResponse.json({ message: 'Unauthorized' }, { status: 403 });
+        })
+      );
+
+      await expect(
+        tagApi.create(999, {
+          name: 'Test',
+          type: 'EXPENSE',
+          color: '#f97316',
+          icon: '🛒',
+        })
+      ).rejects.toThrow();
+    });
+
+    it('handles error when updating non-existent tag', async () => {
+      server.use(
+        http.put('http://localhost:8080/api/users/1/tags/999', () => {
+          return HttpResponse.json({ message: 'Tag not found' }, { status: 404 });
+        })
+      );
+
+      await expect(tagApi.update(1, 999, { name: 'Updated' })).rejects.toThrow();
+    });
+
+    it('handles error when deleting non-existent tag', async () => {
+      server.use(
+        http.delete('http://localhost:8080/api/users/1/tags/999', () => {
+          return HttpResponse.json({ message: 'Tag not found' }, { status: 404 });
+        })
+      );
+
+      await expect(tagApi.delete(1, 999)).rejects.toThrow();
+    });
+  });
+
+  describe('transactionApi error handling and edge cases', () => {
+    it('handles 404 error when getting transaction by id', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/transactions/999', () => {
+          return HttpResponse.json({ message: 'Transaction not found' }, { status: 404 });
+        })
+      );
+
+      await expect(transactionApi.getById(999)).rejects.toThrow();
+    });
+
+    it('handles error when creating transaction with invalid data', async () => {
+      server.use(
+        http.post('http://localhost:8080/api/transactions', () => {
+          return HttpResponse.json({ message: 'Validation error' }, { status: 400 });
+        })
+      );
+
+      await expect(
+        transactionApi.create({
+          tagIds: [],
+          sourceId: 1,
+          amount: -100,
+          title: '',
+          date: new Date().toISOString(),
+          type: 'EXPENSE',
+        })
+      ).rejects.toThrow();
+    });
+
+    it('handles transactions with empty tagIds filter', async () => {
+      const result = await transactionApi.getAll(1, {
+        startDate: '2024-01-01',
+        endDate: '2024-12-31',
+        tagIds: [],
+      });
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('handles transactions with only startDate filter', async () => {
+      const result = await transactionApi.getAll(1, {
+        startDate: '2024-01-01',
+      });
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('handles transactions with only endDate filter', async () => {
+      const result = await transactionApi.getAll(1, {
+        endDate: '2024-12-31',
+      });
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('handles error when updating non-existent transaction', async () => {
+      server.use(
+        http.put('http://localhost:8080/api/transactions/999', () => {
+          return HttpResponse.json({ message: 'Transaction not found' }, { status: 404 });
+        })
+      );
+
+      await expect(transactionApi.update(999, { title: 'Updated' })).rejects.toThrow();
+    });
+
+    it('handles error when deleting non-existent transaction', async () => {
+      server.use(
+        http.delete('http://localhost:8080/api/transactions/999', () => {
+          return HttpResponse.json({ message: 'Transaction not found' }, { status: 404 });
+        })
+      );
+
+      await expect(transactionApi.delete(999)).rejects.toThrow();
+    });
+  });
+
+  describe('sourceApi error handling', () => {
+    it('handles 404 error when getting source by id', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/sources/999', () => {
+          return HttpResponse.json({ message: 'Source not found' }, { status: 404 });
+        })
+      );
+
+      await expect(sourceApi.getById(999)).rejects.toThrow();
+    });
+
+    it('handles error when creating source with invalid data', async () => {
+      server.use(
+        http.post('http://localhost:8080/api/sources', () => {
+          return HttpResponse.json({ message: 'Validation error' }, { status: 400 });
+        })
+      );
+
+      await expect(
+        sourceApi.create(1, {
+          name: '',
+          icon: '💳',
+          color: '#3b82f6',
+        })
+      ).rejects.toThrow();
+    });
+
+    it('handles error when updating non-existent source', async () => {
+      server.use(
+        http.put('http://localhost:8080/api/sources/999', () => {
+          return HttpResponse.json({ message: 'Source not found' }, { status: 404 });
+        })
+      );
+
+      await expect(sourceApi.update(999, { name: 'Updated' })).rejects.toThrow();
+    });
+
+    it('handles error when deleting non-existent source', async () => {
+      server.use(
+        http.delete('http://localhost:8080/api/sources/999', () => {
+          return HttpResponse.json({ message: 'Source not found' }, { status: 404 });
+        })
+      );
+
+      await expect(sourceApi.delete(999)).rejects.toThrow();
+    });
+  });
+
+  describe('favoriteApi error handling', () => {
+    it('handles error when adding favorite for non-existent tag', async () => {
+      server.use(
+        http.post('http://localhost:8080/api/users/1/favorites/999', () => {
+          return HttpResponse.json({ message: 'Tag not found' }, { status: 404 });
+        })
+      );
+
+      await expect(favoriteApi.add(1, 999)).rejects.toThrow();
+    });
+
+    it('handles error when removing favorite', async () => {
+      server.use(
+        http.delete('http://localhost:8080/api/users/1/favorites/999', () => {
+          return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+        })
+      );
+
+      await expect(favoriteApi.remove(1, 999)).rejects.toThrow();
+    });
+  });
+
+  describe('reportsApi error handling', () => {
+    it('handles error when getting monthly spending with invalid month', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/reports/monthly-spending', () => {
+          return HttpResponse.json({ message: 'Month parameter is required' }, { status: 400 });
+        })
+      );
+
+      await expect(reportsApi.getMonthlySpending(1, '')).rejects.toThrow();
+    });
+
+    it('handles error when getting spending by source', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/reports/spending-by-source', () => {
+          return HttpResponse.json({ message: 'Month parameter is required' }, { status: 400 });
+        })
+      );
+
+      await expect(reportsApi.getSpendingBySource(1, '')).rejects.toThrow();
+    });
+
+    it('handles different month formats for spending trends', async () => {
+      const result = await reportsApi.getSpendingTrends(1, 3);
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('handles spending trends with custom months parameter', async () => {
+      const result = await reportsApi.getSpendingTrends(1, 12);
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+
+  describe('adminApi error handling', () => {
+    beforeEach(() => {
+      setAuthToken('mock_token_0_1234567890');
+    });
+
+    it('handles 403 error when non-admin tries to access admin endpoints', async () => {
+      setAuthToken('mock_token_1_1234567890');
+      
+      server.use(
+        http.get('http://localhost:8080/api/admin/users', () => {
+          return HttpResponse.json({ message: 'Forbidden' }, { status: 403 });
+        })
+      );
+
+      await expect(adminApi.getAllUsers()).rejects.toThrow();
+    });
+
+    it('handles 404 error when getting non-existent user', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/admin/users/999', () => {
+          return HttpResponse.json({ message: 'User not found' }, { status: 404 });
+        })
+      );
+
+      await expect(adminApi.getUserById(999)).rejects.toThrow();
+    });
+
+    it('handles error when updating non-existent user', async () => {
+      server.use(
+        http.put('http://localhost:8080/api/admin/users/999', () => {
+          return HttpResponse.json({ message: 'User not found' }, { status: 404 });
+        })
+      );
+
+      await expect(adminApi.updateUser(999, { username: 'test' })).rejects.toThrow();
+    });
+
+    it('handles error when updating user role for non-existent user', async () => {
+      server.use(
+        http.put('http://localhost:8080/api/admin/users/999/role', () => {
+          return HttpResponse.json({ message: 'User not found' }, { status: 404 });
+        })
+      );
+
+      await expect(adminApi.updateUserRole(999, 0)).rejects.toThrow();
+    });
+
+    it('handles error when deleting non-existent user', async () => {
+      server.use(
+        http.delete('http://localhost:8080/api/admin/users/999', () => {
+          return HttpResponse.json({ message: 'User not found' }, { status: 404 });
+        })
+      );
+
+      await expect(adminApi.deleteUser(999)).rejects.toThrow();
+    });
+
+    it('handles error when getting non-existent tag', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/admin/tags/999', () => {
+          return HttpResponse.json({ message: 'Tag not found' }, { status: 404 });
+        })
+      );
+
+      await expect(adminApi.getTagById(999)).rejects.toThrow();
+    });
+
+    it('handles error when getting non-existent source', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/admin/sources/999', () => {
+          return HttpResponse.json({ message: 'Source not found' }, { status: 404 });
+        })
+      );
+
+      await expect(adminApi.getSourceById(999)).rejects.toThrow();
+    });
+
+    it('handles error when getting non-existent transaction', async () => {
+      server.use(
+        http.get('http://localhost:8080/api/admin/transactions/999', () => {
+          return HttpResponse.json({ message: 'Transaction not found' }, { status: 404 });
+        })
+      );
+
+      await expect(adminApi.getTransactionById(999)).rejects.toThrow();
+    });
+  });
 });
 
