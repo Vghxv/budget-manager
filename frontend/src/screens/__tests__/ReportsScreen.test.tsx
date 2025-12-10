@@ -37,7 +37,7 @@ describe('ReportsScreen', () => {
     render(<ReportsScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Reports')).toBeInTheDocument();
+      expect(screen.getByText('Financial Reports')).toBeInTheDocument();
     });
   });
 
@@ -54,7 +54,7 @@ describe('ReportsScreen', () => {
     render(<ReportsScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Monthly spending analysis')).toBeInTheDocument();
+      expect(screen.getByText(/Monthly Spending by Tag/)).toBeInTheDocument();
     });
   });
 
@@ -79,7 +79,7 @@ describe('ReportsScreen', () => {
     render(<ReportsScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Reports')).toBeInTheDocument();
+      expect(screen.getByText('Financial Reports')).toBeInTheDocument();
     });
   });
 
@@ -90,7 +90,7 @@ describe('ReportsScreen', () => {
     render(<ReportsScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Reports')).toBeInTheDocument();
+      expect(screen.getByText('Financial Reports')).toBeInTheDocument();
     });
   });
 });

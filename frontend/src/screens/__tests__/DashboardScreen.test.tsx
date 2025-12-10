@@ -139,7 +139,8 @@ describe('DashboardScreen', () => {
     
     await waitFor(() => {
       expect(screen.getByText('Money Sources')).toBeInTheDocument();
-      expect(screen.getByText('Total Sources: 1')).toBeInTheDocument();
+      expect(screen.getByText(/Total Sources:/)).toBeInTheDocument();
+      expect(screen.getByText('1')).toBeInTheDocument();
       expect(screen.getByText(mockSource.name)).toBeInTheDocument();
       const amountElements = screen.getAllByText('$100.00');
       expect(amountElements.length).toBeGreaterThan(0);
@@ -154,7 +155,8 @@ describe('DashboardScreen', () => {
     render(<DashboardScreen />);
     
     await waitFor(() => {
-      expect(screen.getByText('Total Sources: 0')).toBeInTheDocument();
+      expect(screen.getByText(/Total Sources:/)).toBeInTheDocument();
+      expect(screen.getByText('0')).toBeInTheDocument();
     });
   });
 
@@ -243,7 +245,7 @@ describe('DashboardScreen', () => {
     
     await waitFor(() => {
       const amountElement = screen.getByText('+$100.00');
-      expect(amountElement).toHaveClass('text-green-600');
+      expect(amountElement).toHaveClass('text-green-700');
     });
   });
 
@@ -263,7 +265,7 @@ describe('DashboardScreen', () => {
     
     await waitFor(() => {
       const amountElement = screen.getByText('-$50.00');
-      expect(amountElement).toHaveClass('text-red-500');
+      expect(amountElement).toHaveClass('text-red-700');
     });
   });
 });

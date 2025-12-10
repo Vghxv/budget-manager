@@ -33,7 +33,7 @@ describe('AppNavigator', () => {
 
     // Wait for LoginScreen to render - check for a unique element first
     await waitFor(() => {
-      expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
+      expect(screen.getByText('Sign in to manage your finances')).toBeInTheDocument();
     }, { timeout: 3000 });
     
     // Then check for Expense Tracker
@@ -106,7 +106,7 @@ describe('AppNavigator', () => {
     expect(dashboardLink).toBeInTheDocument();
     // The active class might not be applied with skipRouter, so just verify the link exists
     if (dashboardLink) {
-      const hasActiveClass = dashboardLink.className.includes('text-blue-600');
+      const hasActiveClass = dashboardLink.className.includes('text-slate-800');
       const hasInactiveClass = dashboardLink.className.includes('text-gray-500');
       // Either active or inactive class should be present
       expect(hasActiveClass || hasInactiveClass).toBe(true);

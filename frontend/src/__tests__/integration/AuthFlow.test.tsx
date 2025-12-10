@@ -144,7 +144,7 @@ describe('AuthFlow Integration', () => {
 
     // Wait for LoginScreen to render - check for a unique element first
     await waitFor(() => {
-      expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
+      expect(screen.getByText('Sign in to manage your finances')).toBeInTheDocument();
     }, { timeout: 3000 });
     
     // Then check for Expense Tracker

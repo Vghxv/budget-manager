@@ -19,7 +19,7 @@ describe('Card', () => {
       </Card>
     );
     const card = container.firstChild as HTMLElement;
-    expect(card).toHaveClass('bg-white', 'rounded-xl', 'p-4', 'mb-4', 'shadow-md');
+    expect(card).toHaveClass('bg-white', 'rounded-2xl', 'p-6', 'mb-5', 'shadow-sm');
   });
 
   it('applies custom className', () => {

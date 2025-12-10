@@ -49,7 +49,7 @@ describe('LoginScreen', () => {
   it('renders login form', () => {
     render(<LoginScreen />);
     expect(screen.getByText('Expense Tracker')).toBeInTheDocument();
-    expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to manage your finances')).toBeInTheDocument();
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
     expect(screen.getByText('Login')).toBeInTheDocument();

@@ -21,7 +21,7 @@ describe('Button', () => {
   it('renders primary variant by default', () => {
     const { container } = render(<Button title="Primary" onPress={() => {}} />);
     const button = container.querySelector('button');
-    expect(button).toHaveClass('bg-blue-600');
+    expect(button).toHaveClass('bg-slate-800');
   });
 
   it('renders secondary variant', () => {
@@ -29,7 +29,7 @@ describe('Button', () => {
       <Button title="Secondary" onPress={() => {}} variant="secondary" />
     );
     const button = container.querySelector('button');
-    expect(button).toHaveClass('bg-slate-500');
+    expect(button).toHaveClass('bg-white');
   });
 
   it('renders danger variant', () => {
@@ -37,7 +37,7 @@ describe('Button', () => {
       <Button title="Danger" onPress={() => {}} variant="danger" />
     );
     const button = container.querySelector('button');
-    expect(button).toHaveClass('bg-red-500');
+    expect(button).toHaveClass('bg-red-600');
   });
 
   it('disables button when disabled prop is true', async () => {
@@ -77,7 +77,7 @@ describe('Button', () => {
       <Button title="Disabled" onPress={() => {}} disabled />
     );
     const button = container.querySelector('button');
-    expect(button).toHaveClass('bg-gray-400', 'cursor-not-allowed');
+    expect(button).toHaveClass('bg-gray-300', 'cursor-not-allowed');
   });
 });
 

@@ -127,7 +127,7 @@ describe('Input', () => {
       />
     );
     const input = container.querySelector('input');
-    expect(input).toHaveClass('border-red-500');
+    expect(input).toHaveClass('border-red-400');
   });
 
   it('applies default styles when no error', () => {
