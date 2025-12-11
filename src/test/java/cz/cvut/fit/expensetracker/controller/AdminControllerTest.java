@@ -31,7 +31,6 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 @WebMvcTest(AdminController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -77,7 +76,6 @@ class AdminControllerTest {
     
     // User management tests
     @Test
-    @SuppressWarnings("null")
     void testGetAllUsers_Success() throws Exception {
         setAdminAuthentication();
         UserResponse user1 = new UserResponse(1L, "user1", "user1@test.com", LocalDateTime.now(), 2);
@@ -184,7 +182,6 @@ class AdminControllerTest {
     }
     
     @Test
-    @SuppressWarnings("null")
     void testUpdateUserRole_Success() throws Exception {
         setAdminAuthentication();
         UserResponse response = new UserResponse(1L, "user1", "user1@test.com", LocalDateTime.now(), 0);
@@ -200,7 +197,6 @@ class AdminControllerTest {
     }
     
     @Test
-    @SuppressWarnings("null")
     void testUpdateUserRole_BadRequest() throws Exception {
         setAdminAuthentication();
         

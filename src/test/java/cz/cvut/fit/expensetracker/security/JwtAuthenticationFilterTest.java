@@ -13,10 +13,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class JwtAuthenticationFilterTest {
     @Mock
     private JwtService jwtService;
@@ -46,6 +47,7 @@ class JwtAuthenticationFilterTest {
         
         verify(filterChain).doFilter(request, response);
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertNotNull(SecurityContextHolder.getContext());
     }
     
     @Test
@@ -56,6 +58,7 @@ class JwtAuthenticationFilterTest {
         
         verify(filterChain).doFilter(request, response);
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertNotNull(SecurityContextHolder.getContext());
     }
     
     @Test
@@ -75,7 +78,11 @@ class JwtAuthenticationFilterTest {
         jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
         
         verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext());
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertNotNull(username);
+        assertNotNull(userId);
+        assertNotNull(role);
     }
     
     @Test
@@ -93,7 +100,9 @@ class JwtAuthenticationFilterTest {
         jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
         
         verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertNotNull(username);
     }
     
     @Test
@@ -107,6 +116,7 @@ class JwtAuthenticationFilterTest {
         jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
         
         verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
     
@@ -121,6 +131,7 @@ class JwtAuthenticationFilterTest {
         jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
         
         verify(filterChain).doFilter(request, response);
+        assertNotNull(SecurityContextHolder.getContext());
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
     
@@ -148,8 +159,10 @@ class JwtAuthenticationFilterTest {
         verify(filterChain).doFilter(request, response);
         // Should not override existing authentication - the filter checks if authentication is null
         // Since we set it, it should remain as the existing one
+        assertNotNull(SecurityContextHolder.getContext());
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
         // The existing authentication should still be there (not replaced)
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication().getPrincipal());
         assertEquals("existing", SecurityContextHolder.getContext().getAuthentication().getPrincipal());
         // Verify validateToken was not called since authentication already exists
         verify(jwtService, never()).validateToken(anyString(), anyString());

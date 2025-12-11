@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,8 +22,9 @@ class JwtServiceTest {
     
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(jwtService, "secret", SECRET);
-        ReflectionTestUtils.setField(jwtService, "expiration", EXPIRATION);
+        JwtService service = Objects.requireNonNull(jwtService);
+        ReflectionTestUtils.setField(service, "secret", SECRET);
+        ReflectionTestUtils.setField(service, "expiration", EXPIRATION);
     }
     
     @Test
@@ -44,8 +46,10 @@ class JwtServiceTest {
         Integer role = 1;
         
         String token = jwtService.generateToken(username, userId, role);
+        assertNotNull(token);
         String extractedUsername = jwtService.extractUsername(token);
         
+        assertNotNull(extractedUsername);
         assertEquals(username, extractedUsername);
     }
     
@@ -56,8 +60,10 @@ class JwtServiceTest {
         Integer role = 1;
         
         String token = jwtService.generateToken(username, userId, role);
+        assertNotNull(token);
         Long extractedUserId = jwtService.extractUserId(token);
         
+        assertNotNull(extractedUserId);
         assertEquals(userId, extractedUserId);
     }
     
@@ -68,8 +74,10 @@ class JwtServiceTest {
         Integer role = 2;
         
         String token = jwtService.generateToken(username, userId, role);
+        assertNotNull(token);
         Integer extractedRole = jwtService.extractRole(token);
         
+        assertNotNull(extractedRole);
         assertEquals(role, extractedRole);
     }
     
@@ -93,8 +101,10 @@ class JwtServiceTest {
         Integer role = 1;
         
         String token = jwtService.generateToken(username, userId, role);
+        assertNotNull(token);
         Boolean isValid = jwtService.validateToken(token, username);
         
+        assertNotNull(isValid);
         assertTrue(isValid);
     }
     
@@ -105,15 +115,18 @@ class JwtServiceTest {
         Integer role = 1;
         
         String token = jwtService.generateToken(username, userId, role);
+        assertNotNull(token);
         Boolean isValid = jwtService.validateToken(token, "differentuser");
         
+        assertNotNull(isValid);
         assertFalse(isValid);
     }
     
     @Test
     void testValidateToken_ExpiredToken() {
+        JwtService service = Objects.requireNonNull(jwtService);
         // Set a very short expiration time (1ms)
-        ReflectionTestUtils.setField(jwtService, "expiration", 1L);
+        ReflectionTestUtils.setField(service, "expiration", 1L);
         
         String username = "testuser";
         Long userId = 1L;
@@ -132,13 +145,15 @@ class JwtServiceTest {
         // It may throw an exception when extracting claims from expired token
         try {
             Boolean isValid = jwtService.validateToken(token, username);
+            assertNotNull(isValid);
             assertFalse(isValid);
         } catch (Exception e) {
             // If exception is thrown, that's also acceptable - expired tokens are invalid
+            assertNotNull(e);
             assertTrue(e instanceof RuntimeException || e.getCause() instanceof io.jsonwebtoken.ExpiredJwtException);
         }
         
         // Reset expiration
-        ReflectionTestUtils.setField(jwtService, "expiration", EXPIRATION);
+        ReflectionTestUtils.setField(service, "expiration", EXPIRATION);
     }
 }

@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -71,8 +70,13 @@ class ReportServiceTest {
         
         assertNotNull(reports);
         assertEquals(2, reports.size());
+        assertNotNull(reports.get(0));
+        assertNotNull(reports.get(0).getTagNames());
+        assertFalse(reports.get(0).getTagNames().isEmpty());
         assertEquals("Groceries", reports.get(0).getTagNames().get(0));
+        assertNotNull(reports.get(0).getSourceName());
         assertEquals("Bank Card", reports.get(0).getSourceName());
+        assertNotNull(reports.get(0).getTotalAmount());
         assertEquals(new BigDecimal("100.00"), reports.get(0).getTotalAmount());
         assertEquals(2L, reports.get(0).getTransactionCount());
     }
@@ -106,8 +110,12 @@ class ReportServiceTest {
         
         assertNotNull(spending);
         assertEquals(1, spending.size());
+        assertNotNull(spending.get(0));
+        assertNotNull(spending.get(0).getSourceId());
         assertEquals(1L, spending.get(0).getSourceId());
+        assertNotNull(spending.get(0).getSourceName());
         assertEquals("Bank Card", spending.get(0).getSourceName());
+        assertNotNull(spending.get(0).getTotalAmount());
         assertEquals(new BigDecimal("150.00"), spending.get(0).getTotalAmount());
         assertEquals(2L, spending.get(0).getTransactionCount());
     }
@@ -141,6 +149,8 @@ class ReportServiceTest {
         
         assertNotNull(spending);
         assertEquals(1, spending.size());
+        assertNotNull(spending.get(0));
+        assertNotNull(spending.get(0).getTotalAmount());
         assertEquals(new BigDecimal("100.00"), spending.get(0).getTotalAmount());
     }
     
@@ -169,6 +179,8 @@ class ReportServiceTest {
         
         assertNotNull(trends);
         assertEquals(months, trends.size());
+        assertNotNull(trends.get(0));
+        assertNotNull(trends.get(0).getTotalAmount());
         assertTrue(trends.get(0).getTotalAmount().compareTo(BigDecimal.ZERO) > 0);
     }
     
@@ -200,6 +212,8 @@ class ReportServiceTest {
         
         assertNotNull(trends);
         assertEquals(1, trends.size());
+        assertNotNull(trends.get(0));
+        assertNotNull(trends.get(0).getTotalAmount());
         assertEquals(new BigDecimal("100.00"), trends.get(0).getTotalAmount());
     }
 }
