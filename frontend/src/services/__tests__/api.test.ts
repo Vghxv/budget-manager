@@ -457,6 +457,7 @@ describe('API Services', () => {
           sourceId: 1,
           amount: -100,
           title: '',
+          description: '',
           date: new Date().toISOString(),
           type: 'EXPENSE',
         })

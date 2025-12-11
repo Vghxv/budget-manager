@@ -11,7 +11,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@TestPropertySource(properties = {
+@TestPropertySource(locations = "classpath:application-test.properties", properties = {
     "cors.allowed-origins=http://localhost:3000,http://localhost:8080",
     "jwt.secret=test-secret-key-that-is-at-least-256-bits-long-for-hmac-sha-algorithm",
     "jwt.expiration=86400000"
