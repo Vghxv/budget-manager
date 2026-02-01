@@ -166,7 +166,7 @@ if [ -n "$TAG_ID" ] && [ "$TAG_ID" != "null" ]; then
     }')
   echo "$TAG_UPDATE_RESPONSE" | jq '.' 2>/dev/null || echo "$TAG_UPDATE_RESPONSE"
   echo ""
-  
+
   # After update, TAG_ID now refers to "Supermarket" tag
   # Note: We won't use this with Salary tag to avoid validation error
 
